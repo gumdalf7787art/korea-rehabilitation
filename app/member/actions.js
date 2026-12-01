@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions } from "../../lib/member-consent";
+import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions, signupSpecialties } from "../../lib/member-consent";
 import {
   allowedAttempt,
   checkPassword,
@@ -44,6 +44,7 @@ export async function join(form) {
   const isPhysician = Boolean(license);
   const profession = isPhysician ? fields(form, "profession") : "non_physician";
   const memberType = Object.hasOwn(signupProfessions, profession) ? signupProfessions[profession].memberType : null;
+  const specialty = memberType === "associate" ? fields(form, "specialty") : "";
   const specialist = isPhysician ? fields(form, "specialist_number") : "";
   const emailOptIn = form.get("email_opt_in") === "agree";
   const smsOptIn = form.get("sms_opt_in") === "agree";
@@ -69,6 +70,8 @@ export async function join(form) {
     withNote("/member/join", "passwordMismatch");
   if (!memberType || (isPhysician && memberType === "general"))
     withNote("/member/join", "memberTypeRequired");
+  if ((profession === "other_specialist" || specialty) && !signupSpecialties.includes(specialty))
+    withNote("/member/join", "specialtyRequired");
   if ((isPhysician && !/^\d{1,10}$/.test(license)) ||
     ((memberType === "regular" || specialist) && !/^\d{1,20}$/.test(specialist)))
     withNote("/member/join", "licenseRequired");
@@ -85,8 +88,8 @@ export async function join(form) {
   const result = await DB.prepare(
     `INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at,
       signup_consent_version,nickname,membership_type,specialist_number,hospital_address,medical_school,
-      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at,username,profession)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
+      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at,username,profession,specialty)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
   )
     .bind(
       memberId,
@@ -109,6 +112,7 @@ export async function join(form) {
       smsOptIn ? now : null,
       username,
       profession,
+      specialty || null,
     )
     .run();
   if (!result.meta.changes) {

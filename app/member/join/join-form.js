@@ -18,7 +18,7 @@ function validateAccountFields(form) {
 }
 
 function updateConditionalFields(form, changed) {
-  const { profession: type, license, specialist_number: specialist } = form.elements;
+  const { profession: type, license, specialist_number: specialist, specialty } = form.elements;
   const hasLicense = Boolean(license.value.trim());
   if (!hasLicense && (changed === "license" || changed === "submit")) type.value = "non_physician";
   if (hasLicense && changed === "license" && type.value === "non_physician") type.value = "";
@@ -26,6 +26,7 @@ function updateConditionalFields(form, changed) {
     ? "의사면허번호를 입력한 경우 해당하는 의사 직군을 선택해 주세요."
     : "");
   specialist.required = hasLicense && type.value === "rehab";
+  specialty.required = hasLicense && type.value === "other_specialist";
 }
 
 export default function JoinForm({ action, children }) {

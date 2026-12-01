@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { currentMember } from "../../../lib/portal";
-import { signupConsentVersion, signupDataNotice, signupMinPasswordLength, signupNotificationNotice, signupPasswordHint, signupProfileNotice, signupProfessions, signupTerms } from "../../../lib/member-consent";
+import { signupConsentVersion, signupDataNotice, signupMinPasswordLength, signupNotificationNotice, signupPasswordHint, signupProfileNotice, signupProfessions, signupSpecialties, signupTerms } from "../../../lib/member-consent";
 import { join } from "../actions";
 import { Field, Note } from "../ui";
 import JoinForm from "./join-form";
@@ -86,6 +86,13 @@ export default async function Join({ searchParams }) {
               <select name="profession" required defaultValue="non_physician" aria-describedby="join-license-help">
                 <option value="" disabled>회원 분류를 선택해 주세요</option>
                 {Object.entries(signupProfessions).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="field joinSpecialty">
+              <span>과 분류 <span className="joinQualifier joinSpecialtyRequired">타과 전문의 필수</span></span>
+              <select name="specialty" defaultValue="">
+                <option value="">전문과목을 선택해 주세요</option>
+                {signupSpecialties.map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
               </select>
             </label>
             <Field title={<span>전문의 번호 <span className="joinQualifier">재활의학과 전문의 필수</span></span>} name="specialist_number" pattern="[0-9]{1,20}" maxLength={20} inputMode="numeric" aria-describedby="join-license-help" />

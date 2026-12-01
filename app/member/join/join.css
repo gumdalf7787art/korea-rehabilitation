@@ -34,6 +34,10 @@
 .joinFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.joinFields .joinSpecialty { grid-column: 2; }
+.joinFields:not(:has(select[name="profession"] :is([value="other_specialist"], [value="resident"], [value="physician"]):checked)) .joinSpecialty,
+.joinFields:not(:has(select[name="profession"] [value="other_specialist"]:checked)) .joinSpecialtyRequired { display: none; }
+.joinFields:has(.joinSpecialty select) > .field:has(input[name="specialist_number"]) { grid-column: 1; grid-row: 2; }
 .joinFullField { grid-column: 1 / -1; }
 .joinUsername label { display: block; font-size: 15px; font-weight: 650; margin-bottom: 6px; }
 .joinUsernameInput { display: flex; gap: 8px; align-items: stretch; }
@@ -115,5 +119,7 @@
 .joinActions button { min-width: 148px; }
 @media (max-width: 560px) {
   .joinFields { grid-template-columns: 1fr; }
+  .joinFields .joinSpecialty,
+  .joinFields:has(.joinSpecialty select) > .field:has(input[name="specialist_number"]) { grid-column: auto; grid-row: auto; }
   .joinActions button { width: 100%; }
 }

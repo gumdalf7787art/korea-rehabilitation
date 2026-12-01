@@ -32,7 +32,7 @@ function Pager({ page, more, tab, query }) {
 async function Members({ db, off, query }) {
   const list = await db
     .prepare(
-      "SELECT id,name,email,username,organization,nickname,membership_type,profession,CASE WHEN membership_type='general' THEN NULL ELSE license_number END AS license_number FROM members WHERE instr(lower(name||' '||email||' '||organization||' '||coalesce(username,'')),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
+      "SELECT id,name,email,username,organization,nickname,membership_type,profession,specialty,CASE WHEN membership_type='general' THEN NULL ELSE license_number END AS license_number FROM members WHERE instr(lower(name||' '||email||' '||organization||' '||coalesce(username,'')),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
     )
     .bind(query, per + 1, off)
     .all();
@@ -54,7 +54,7 @@ async function Members({ db, off, query }) {
               <li key={m.id}>
                 <details>
                   <summary>
-                    {[m.name, m.organization, memberProfessionLabel(m)].filter(Boolean).join(" · ")}
+                    {[m.name, m.organization, memberProfessionLabel(m), m.specialty].filter(Boolean).join(" · ")}
                   </summary>
                   <p>
                     {[m.username && "아이디 " + m.username, m.email, m.nickname && "닉네임 " + m.nickname, m.license_number && "면허 " + m.license_number].filter(Boolean).join(" · ")}

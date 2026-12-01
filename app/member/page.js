@@ -43,6 +43,7 @@ export default async function MyPage({ searchParams }) {
           {m.nickname && <p>닉네임 {m.nickname}</p>}
           {m.username && <p>아이디 {m.username}</p>}
           {professionLabel && <p>회원 분류 {professionLabel}</p>}
+          {m.specialty && <p>과 분류 {m.specialty}</p>}
           <p>
             {qualified(m)
               ? "정회원 교육 자료와 법률상담을 이용할 수 있습니다."
