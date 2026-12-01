@@ -145,3 +145,11 @@
 
 .memberManagement .stack > button { justify-self: start; }
 .memberManagement .box form + .rows { margin-top: 16px; }
+.memberBannerPreview {
+  display: block;
+  width: auto;
+  max-width: min(100%, 240px);
+  max-height: 150px;
+  border-radius: 8px;
+  margin-block: 8px;
+}

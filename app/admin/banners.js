@@ -87,13 +87,16 @@ export default async function Banners({ db, query }) {
               <option value="notice">메인 화면 알림 배너</option>
             </select>
           </Field>
-          <Field title="제목" name="title" required maxLength={120} defaultValue={banner?.title} />
+          <Field title="제목 (팝업은 관리용)" name="title" required maxLength={120} defaultValue={banner?.title} />
           <Field title="안내 문구">
             <textarea name="body" rows={4} maxLength={1500} defaultValue={banner?.body} />
           </Field>
           <Field title="연결 주소 (선택)" name="link" placeholder="/news/notices 또는 https://" maxLength={1000} defaultValue={banner?.link} />
           <Field title="팝업 이미지 (선택, PNG·JPG·WebP, 최대 2MB)" name="image" type="file" accept="image/png,image/jpeg,image/webp" />
-          {banner?.image_key && <label><input type="checkbox" name="removeImage" /> 기존 이미지 지우기</label>}
+          {banner?.image_key && <>
+            <BannerPreview banner={banner} />
+            <label><input type="checkbox" name="removeImage" /> 기존 이미지 지우기</label>
+          </>}
           <div className="pair">
             <Field title="노출 시작 (한국 시간, 선택)" name="start" type="datetime-local" defaultValue={formTime(banner?.starts_at)} />
             <Field title="노출 종료 (한국 시간, 선택)" name="end" type="datetime-local" defaultValue={formTime(banner?.ends_at)} />
@@ -107,6 +110,7 @@ export default async function Banners({ db, query }) {
         {results.length ? <ul className="rows">{results.map((row) => (
           <li key={row.id}>
             <strong>{row.title}</strong>
+            {row.image_key && <BannerPreview banner={row} />}
             <p className="muted">
               {row.kind === "popup" ? "팝업" : "알림"} · {
                 !row.published ? "비공개" : row.ends_at && row.ends_at <= now ? "노출 종료"
@@ -126,4 +130,10 @@ export default async function Banners({ db, query }) {
       </section>
     </>
   );
+}
+
+function BannerPreview({ banner }) {
+  return <img className="memberBannerPreview"
+    src={"/api/site-media/banner-preview/" + banner.id}
+    alt={banner.title + " 이미지 미리보기"} loading="lazy" />;
 }

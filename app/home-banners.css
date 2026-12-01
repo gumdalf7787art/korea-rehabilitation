@@ -14,27 +14,48 @@
 .homeNoticeBanner + .homeNoticeBanner { border-top: 1px solid #ffffff38; }
 .homeNoticeBanner a { color: inherit; }
 .homePopupBanner {
-  width: min(520px, calc(100vw - 32px));
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
   max-height: 90dvh;
   box-sizing: border-box;
   border: 1px solid #cad5e4;
-  border-radius: 20px;
-  padding: clamp(18px, 4vw, 28px);
+  border-radius: 12px;
+  padding: 0;
   color: #101d35;
   overflow-wrap: anywhere;
 }
 .homePopupBanner::backdrop { background: #0b172bcc; }
-.homePopupBanner h2 { margin-block: 0 14px; }
-.homePopupBanner img { display: block; max-width: 100%; max-height: 52dvh; object-fit: contain; margin: 0 auto; }
-.homePopupBanner p { white-space: pre-wrap; }
-.homePopupActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-.homePopupActions form { margin-inline-start: auto; }
+.homePopupImageLink { display: block; }
+.homePopupImageLink:focus-visible { outline: 2px solid #139db9; outline-offset: -3px; }
+.homePopupBanner img {
+  display: block;
+  max-width: 100%;
+  max-height: max(96px, calc(90dvh - 96px));
+  border-radius: 11px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.homePopupCopy { padding: 16px; }
+.homePopupCopy p { margin: 0; white-space: pre-wrap; }
+.homePopupCopy p + a { display: inline-block; margin-top: 8px; }
+.homePopupActions, .homePopupPager, .homePopupDismiss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.homePopupActions { padding: 6px 8px; }
+.homePopupPager { white-space: nowrap; }
+.homePopupDismiss { margin-inline-start: auto; }
 .homePopupActions button {
-  padding: 8px 15px;
-  border-radius: 8px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 6px;
   border: 1px solid #cad5e4;
   background: #fff;
   color: inherit;
   cursor: pointer;
+  font: inherit;
+  font-size: 13px;
 }
 .homePopupActions form button { background: #173257; color: #fff; }

@@ -2,19 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 
+const dismissUntilKey = "kpa.popupDismissedUntil";
+const dismissVersionKey = "kpa.dismissedPopups";
+const oneDay = 24 * 60 * 60 * 1000;
+
 export default function HomeBanners({ banners }) {
   const notices = banners.filter(({ kind }) => kind === "notice");
-  const popups = banners.filter(({ kind }) => kind === "popup");
+  const popups = banners.filter(({ kind, body, image, link }) => kind === "popup" && (image || body || link));
   const [current, setCurrent] = useState(0);
   const dialog = useRef(null);
-  const popup = popups[current];
+  const index = current % popups.length || 0;
+  const popup = popups[index];
   const popupVersion = popups.map(({ id, updated_at }) => id + updated_at).join("|");
 
   useEffect(() => {
     const modal = dialog.current;
     if (!modal || !popupVersion) return;
     try {
-      if (sessionStorage.getItem("kpa.dismissedPopups") === popupVersion) return;
+      if (Number(localStorage.getItem(dismissUntilKey)) > Date.now()) return;
+    } catch {}
+    try {
+      if (sessionStorage.getItem(dismissVersionKey) === popupVersion) return;
     } catch {}
     if (!modal.open) modal.showModal();
     return () => { if (modal.open) modal.close(); };
@@ -22,8 +30,17 @@ export default function HomeBanners({ banners }) {
 
   function dismiss() {
     try {
-      sessionStorage.setItem("kpa.dismissedPopups", popupVersion);
+      sessionStorage.setItem(dismissVersionKey, popupVersion);
     } catch {}
+  }
+
+  function dismissForDay() {
+    try {
+      localStorage.setItem(dismissUntilKey, String(Date.now() + oneDay));
+    } catch {
+      dismiss();
+    }
+    dialog.current?.close();
   }
 
   return (
@@ -40,19 +57,28 @@ export default function HomeBanners({ banners }) {
         </section>
       )}
       {popup && (
-        <dialog className="homePopupBanner" ref={dialog} aria-labelledby="homePopupTitle"
+        <dialog className="homePopupBanner" ref={dialog} aria-label="홈페이지 안내"
           onCancel={dismiss}>
-          <h2 id="homePopupTitle">{popup.title}</h2>
-          {popup.image && <img src={popup.image} alt="" />}
-          {popup.body && <p>{popup.body}</p>}
-          {popup.link && <a href={popup.link}>자세히 보기</a>}
+          {popup.image ? (
+            popup.link ? <a className="homePopupImageLink" href={popup.link}>
+              <img src={popup.image} alt={popup.body || "안내 배너 자세히 보기"} />
+            </a> : <img src={popup.image} alt={popup.body || "안내 배너"} />
+          ) : (
+            <div className="homePopupCopy">
+              {popup.body && <p>{popup.body}</p>}
+              {popup.link && <a href={popup.link}>자세히 보기</a>}
+            </div>
+          )}
           <div className="homePopupActions">
-            {popups.length > 1 && <>
-              <button type="button" onClick={() => setCurrent((index) => (index + popups.length - 1) % popups.length)}>이전</button>
-              <span aria-live="polite">{current + 1} / {popups.length}</span>
-              <button type="button" onClick={() => setCurrent((index) => (index + 1) % popups.length)}>다음</button>
-            </>}
-            <form method="dialog"><button onClick={dismiss}>닫기</button></form>
+            {popups.length > 1 && <div className="homePopupPager">
+              <button type="button" onClick={() => setCurrent((index + popups.length - 1) % popups.length)}>이전</button>
+              <span aria-live="polite">{index + 1} / {popups.length}</span>
+              <button type="button" onClick={() => setCurrent((index + 1) % popups.length)}>다음</button>
+            </div>}
+            <div className="homePopupDismiss">
+              <button type="button" onClick={dismissForDay}>24시간 동안 보지 않기</button>
+              <form method="dialog"><button onClick={dismiss}>닫기</button></form>
+            </div>
           </div>
         </dialog>
       )}
