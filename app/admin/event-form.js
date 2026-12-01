@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import WritingEditor from "@gumdalf7787art/website-writing-module/editor";
 import { noticeTextBlock } from "@gumdalf7787art/website-writing-module/content";
 import "@gumdalf7787art/website-writing-module/editor.css";
 import { conferenceCategoryLimit, conferenceFields, conferenceMediaBase, defaultConferenceFields, readConferenceSettings } from "../../lib/conference-registration";
 import { Field } from "../member/ui";
-import { saveEvent } from "./actions";
 import { managementUrl } from "./management-url";
 import ConferenceSchedule from "./conference-schedule";
 import "./event-form.css";
@@ -19,9 +18,12 @@ function local(value) {
 const fieldModes = [["off", "받지 않음"], ["optional", "선택 입력"], ["required", "필수 입력"]];
 
 async function uploadImage(file) {
-  const response = await fetch(conferenceMediaBase, { method: "POST", body: file });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "이미지를 올리지 못했습니다.");
+  const response = await fetch(conferenceMediaBase, { method: "POST", body: file })
+    .catch(() => null);
+  const result = await response?.json().catch(() => null);
+  if (!response?.ok || !result?.key) {
+    throw new Error(result?.error || "이미지를 올리지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+  }
   return result;
 }
 
@@ -37,7 +39,10 @@ export default function EventForm({ event = {} }) {
     ? JSON.parse(event.content_blocks)
     : (event.description || "").split(/\n\s*\n/).filter((text) => text.trim()).map((text) => noticeTextBlock(text)));
   const [uploading, setUploading] = useState(false);
-  const [result, submit, pending] = useActionState(saveEvent, null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const saving = useRef(false);
+  const requestId = useRef(null);
   const [fields, setFields] = useState(settings?.fields || defaultConferenceFields);
   const [rows, setRows] = useState(() => (settings?.categories?.length
     ? settings.categories
@@ -61,8 +66,40 @@ export default function EventForm({ event = {} }) {
     setRows((previous) => previous.map((row) => row.key === key ? { ...row, ...value } : row));
   }
 
+  async function submit(event) {
+    event.preventDefault();
+    if (uploading || saving.current) return;
+    const defaultMode = event.currentTarget.querySelector('button[name="mode"]').value;
+    const data = Object.fromEntries(new FormData(event.currentTarget, event.nativeEvent.submitter));
+    requestId.current ??= crypto.randomUUID();
+    data.request_id = requestId.current;
+    data.mode ||= defaultMode;
+    saving.current = true;
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/conferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(20000),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.saved) {
+        setError(result?.error || "저장 응답을 받지 못했습니다. 잠시 후 다시 저장해 주세요.");
+        return;
+      }
+      window.location.assign(managementUrl("events", { note: "saved" }));
+    } catch {
+      setError("서버와 연결되지 않았습니다. 잠시 후 다시 저장해 주세요.");
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
+  }
+
   return (
-    <form action={submit} className="stack conferenceEditor">
+    <form method="post" action="/api/admin/conferences" onSubmit={submit} className="stack conferenceEditor" aria-busy={pending}>
       <input type="hidden" name="event_id" value={event.id || ""} />
       <input type="hidden" name="version" value={event.updated_at || ""} />
       <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
@@ -135,11 +172,11 @@ export default function EventForm({ event = {} }) {
         <p className="muted">문자 문구를 행사에 저장합니다. 문자 발송 서비스 연결 후 사용할 수 있습니다.</p>
       </section>
       <label><input {...input("publish")} type="checkbox" /> 학술대회 목록에 공개</label>
-      {result?.error && <p className="notice" role="alert">{result.error}</p>}
+      {error && <p className="notice" role="alert">{error}</p>}
       <div className="actions">
         <Link href={managementUrl("events")}>목록으로</Link>
         <button name="mode" value={event.id ? "edit" : "new"} disabled={uploading || pending}>
-          {event.id ? "변경 저장" : "학술대회 등록"}
+          {pending ? "저장 중…" : event.id ? "변경 저장" : "학술대회 등록"}
         </button>
         {event.id && <button name="mode" value="copy" className="secondary" disabled={uploading || pending}>새 행사로 복제</button>}
       </div>
