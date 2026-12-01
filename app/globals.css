@@ -1118,7 +1118,7 @@ html { scrollbar-gutter: stable; }
   gap: 24px;
   padding: clamp(24px, 3.3vw, 46px);
   color: #f4fbfc;
-  background: #101d35;
+  background: linear-gradient(145deg, #242629, #33363b);
 }
 .homeNewsIntro h2 {
   margin: 0;
@@ -1196,7 +1196,7 @@ html { scrollbar-gutter: stable; }
   inset: 10px auto auto 10px;
   padding: 3px 9px;
   border-radius: 5px;
-  background: #086c80;
+  background: #101d35;
   color: white;
   font-size: 12px;
   font-weight: 650;
