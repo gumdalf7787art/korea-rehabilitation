@@ -2,6 +2,7 @@ import Link from "next/link";
 import ChannelTV from "./channel-tv";
 import { getChannelVideos } from "../lib/channel-videos";
 import HomeMenu from "./home-menu";
+import HomeNews from "./home-news";
 import HomeHero from "./hero-carousel";
 import SponsorStrip from "./sponsor-strip";
 import { permanentRedirect, redirect } from "next/navigation";
@@ -11,22 +12,67 @@ import {
 } from "lucide-react";
 import { articles, archiveEvents, galleryPosts } from "../lib/content";
 import { portalEnv } from "../lib/portal";
+import { listLegacyBoard } from "../lib/legacy-board-store";
 import { siteName, siteUrl, description } from "../lib/site";
 export const metadata = { alternates: { canonical: "/" } };
 async function readHome() {
   const { DB } = await portalEnv();
   const now = new Date().toISOString();
-  const [event, posts] = await Promise.all([
+  const [event, notices, insurance, events] = await Promise.all([
     DB.prepare(
       "SELECT * FROM events WHERE published=1 AND ends_at>=? ORDER BY starts_at LIMIT 1",
     )
       .bind(now)
       .first(),
+    ...["news", "insurance"].map((section) => DB.prepare(
+      "SELECT id,section,title,updated_at FROM articles WHERE published=1 AND section=? ORDER BY updated_at DESC LIMIT 12",
+    ).bind(section).all()),
     DB.prepare(
-      "SELECT id,section,title,updated_at FROM articles WHERE published=1 ORDER BY updated_at DESC LIMIT 12",
+      "SELECT id,title,updated_at FROM events WHERE published=1 ORDER BY updated_at DESC LIMIT 12",
     ).all(),
   ]);
-  return { event, posts: posts.results };
+  return { event, posts: [...notices.results, ...insurance.results], events: events.results };
+}
+
+function recentNews(posts, events, legacyGroups) {
+  const sources = new Set(legacyGroups.flatMap(([, rows]) => rows.map((row) => row.source)));
+  const entries = [
+    ...posts.map((post) => ({
+      href: "/" + post.section + "/post/" + post.id,
+      title: post.title,
+      category: post.section === "insurance" ? "insurance" : "notices",
+      date: post.updated_at.slice(0, 10),
+    })),
+    ...events.map((event) => ({
+      href: "/education/event/" + event.id,
+      title: event.title,
+      category: "events",
+      date: event.updated_at.slice(0, 10),
+    })),
+    ...legacyGroups.flatMap(([category, rows]) => rows.map((row) => ({
+      href: row.path,
+      title: row.title,
+      category,
+      date: row.date,
+      image: row.images[0],
+    }))),
+    ...[...articles, ...archiveEvents, ...galleryPosts]
+      .filter((row) => !sources.has(row.source))
+      .map((row) => ({
+        href: row.path,
+        title: row.title,
+        category: row.path.startsWith("/insurance/") ? "insurance"
+          : row.path.startsWith("/education/") ? "events"
+          : row.path.startsWith("/news/gallery/") ? "gallery" : "notices",
+        date: row.date || "",
+        image: row.cover || row.links?.find((link) => link.href.startsWith("/media/"))?.href,
+      })),
+  ];
+  const countByCategory = {};
+  return entries.sort((a, b) => b.date.localeCompare(a.date)).filter(({ category }) => {
+    countByCategory[category] = (countByCategory[category] || 0) + 1;
+    return countByCategory[category] <= 12;
+  });
 }
 const previousMenus = {
   "1/5": "/about/greeting",
@@ -68,7 +114,12 @@ export default async function Home({ searchParams }) {
       permanentRedirect(previousMenus[query.c]);
     }
   }
-  const [{ event, posts }, videos] = await Promise.all([readHome(), getChannelVideos()]);
+  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, legacyEvents] = await Promise.all([
+    readHome(), getChannelVideos(), listLegacyBoard("notices"), listLegacyBoard("insurance"), listLegacyBoard("archive"),
+  ]);
+  const newsItems = recentNews(posts, events, [
+    ["notices", legacyNotices], ["insurance", legacyInsurance], ["events", legacyEvents],
+  ]);
   const isOpen =
     event &&
     event.opens_at <= new Date().toISOString() &&
@@ -124,29 +175,7 @@ export default async function Home({ searchParams }) {
       />
       <HomeMenu />
       <div className="homeBody">
-        <section className="homeSection">
-          <div className="sectionTitle">
-            <h2>의사회 소식</h2>
-            <Link href="/news">
-              전체 소식 <ChevronRight size={15} />
-            </Link>
-          </div>
-          <div className="newsGrid">
-            {news.slice(0, 3).map((a) => (
-              <Link href={a.href} key={a.href}>
-                <span className="newsCategory">
-                  {a.section === "insurance"
-                    ? "보험·청구"
-                    : a.href.includes("/policy/")
-                      ? "정책 활동"
-                      : "의사회 소식"}
-                </span>
-                <h3>{a.title}</h3>
-                <time>{a.date.replaceAll("-", ".")}</time>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <HomeNews items={newsItems} />
         <section className="homeSection">
           <div className="sectionTitle">
             <h2>보험·청구 안내</h2>
