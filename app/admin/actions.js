@@ -87,20 +87,14 @@ export async function saveEvent(_previous, form) {
   const [start, end, open, close] = ["start", "end", "open", "close"].map((k) =>
     isoKST(fields(form, k)),
   );
-  const priorityInput = fields(form, "priority"),
-    priority = priorityInput ? isoKST(priorityInput) : null;
-  if (priorityInput && (!priority || !open || priority >= open))
-    return { error: "정회원 우선등록은 사전등록 시작보다 앞서야 합니다." };
+  if (!start || !end || !open || !close)
+    return { error: "행사 일정과 사전등록 기간의 날짜·시간 네 곳을 선택해 주세요." };
   if (
     !title ||
     title.length > 180 ||
     !location ||
     location.length > 180 ||
     smsTemplate.length > 1000 ||
-    !start ||
-    !end ||
-    !open ||
-    !close ||
     end <= start ||
     close <= open ||
     close > end ||
@@ -138,10 +132,8 @@ export async function saveEvent(_previous, form) {
     open,
     close,
     capacity,
-    Number(form.has("members_only")),
     Math.min(...settings.categories.map(({ fee }) => fee)),
     now,
-    priority,
     published,
     JSON.stringify(blocks),
     JSON.stringify(settings),
@@ -153,7 +145,7 @@ export async function saveEvent(_previous, form) {
   if (mode === "edit") {
     const [change] = await DB.batch([
       DB.prepare(
-        "UPDATE events SET title=?,description=?,location=?,starts_at=?,ends_at=?,opens_at=?,closes_at=?,capacity=?,members_only=?,fee=?,updated_at=?,priority_opens_at=?,published=?,content_blocks=?,registration_settings=?,sms_template=? WHERE id=? AND updated_at=? AND is_test=0 AND ?>=(SELECT COUNT(*) FROM registrations WHERE event_id=? AND status='registered')",
+        "UPDATE events SET title=?,description=?,location=?,starts_at=?,ends_at=?,opens_at=?,closes_at=?,capacity=?,fee=?,updated_at=?,published=?,content_blocks=?,registration_settings=?,sms_template=? WHERE id=? AND updated_at=? AND is_test=0 AND ?>=(SELECT COUNT(*) FROM registrations WHERE event_id=? AND status='registered')",
       ).bind(...values, eid, fields(form, "version"), capacity, eid),
       DB.prepare("DELETE FROM conference_media WHERE event_id=? AND EXISTS(SELECT 1 FROM events WHERE id=? AND updated_at=?)").bind(eid, eid, now),
       insertImages,
@@ -165,7 +157,7 @@ export async function saveEvent(_previous, form) {
   } else {
     await DB.batch([
       DB.prepare(
-        "INSERT INTO events(id,title,description,location,starts_at,ends_at,opens_at,closes_at,capacity,members_only,fee,updated_at,priority_opens_at,published,content_blocks,registration_settings,sms_template) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO events(id,title,description,location,starts_at,ends_at,opens_at,closes_at,capacity,fee,updated_at,published,content_blocks,registration_settings,sms_template) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       ).bind(eid, ...values),
       insertImages,
     ]);

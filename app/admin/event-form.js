@@ -9,11 +9,14 @@ import { conferenceCategoryLimit, conferenceFields, conferenceMediaBase, default
 import { Field } from "../member/ui";
 import { saveEvent } from "./actions";
 import { managementUrl } from "./management-url";
+import ConferenceSchedule from "./conference-schedule";
 import "./event-form.css";
 
 function local(value) {
   return value ? new Date(Date.parse(value) + 9 * 3600000).toISOString().slice(0, 16) : "";
 }
+
+const fieldModes = [["off", "받지 않음"], ["optional", "선택 입력"], ["required", "필수 입력"]];
 
 async function uploadImage(file) {
   const response = await fetch(conferenceMediaBase, { method: "POST", body: file });
@@ -27,10 +30,9 @@ export default function EventForm({ event = {} }) {
   const [info, setInfo] = useState(() => ({
     title: event.title || "", location: event.location || "", capacity: event.capacity ?? "",
     start: local(event.starts_at), end: local(event.ends_at), open: local(event.opens_at), close: local(event.closes_at),
-    priority: local(event.priority_opens_at), sms_template: event.sms_template || "",
-    members_only: Boolean(event.members_only), publish: Boolean(event.published),
+    sms_template: event.sms_template || "", publish: Boolean(event.published),
   }));
-  const [kind, setKind] = useState(settings?.kind || (event.fee ? "paid" : "free"));
+  const [kind, setKind] = useState(settings?.kind || (!event.id || event.fee ? "paid" : "free"));
   const [blocks, setBlocks] = useState(() => event.content_blocks
     ? JSON.parse(event.content_blocks)
     : (event.description || "").split(/\n\s*\n/).filter((text) => text.trim()).map((text) => noticeTextBlock(text)));
@@ -79,18 +81,11 @@ export default function EventForm({ event = {} }) {
           <label><input type="radio" name="event_kind" value="paid" checked={paid} onChange={() => setKind("paid")} /> 유료</label>
           <label><input type="radio" name="event_kind" value="free" checked={!paid} onChange={() => setKind("free")} /> 무료</label>
         </fieldset>
-        <label><input {...input("members_only")} type="checkbox" /> 정회원만 신청</label>
       </section>
       <section className="conferenceEditorSection">
         <h3>일정과 사전등록</h3>
-        <p className="muted">한국 시간 기준으로 설정합니다. 하루 일정은 같은 날짜를, 여러 날 일정은 각각의 날짜를 선택하세요.</p>
-        <div className="pair">
-          <Field title="행사 시작" {...input("start")} type="datetime-local" required />
-          <Field title="행사 종료" {...input("end")} type="datetime-local" required />
-          <Field title="사전등록 시작" {...input("open")} type="datetime-local" required />
-          <Field title="사전등록 마감" {...input("close")} type="datetime-local" required />
-          <Field title="정회원 우선등록 시작 (선택)" {...input("priority")} type="datetime-local" />
-        </div>
+        <p className="muted">한국 시간 기준입니다. 하루 일정은 시작과 종료에 같은 날짜를 선택하세요.</p>
+        <ConferenceSchedule values={info} onChange={(name, value) => setInfo((previous) => ({ ...previous, [name]: value }))} />
       </section>
       <section className="conferenceEditorSection">
         <h3>학술대회 내용</h3>
@@ -101,15 +96,18 @@ export default function EventForm({ event = {} }) {
         <h3>신청자 입력 항목</h3>
         <div className="conferenceFieldSettings">
           {conferenceFields.map(({ key, label }) => (
-            <div key={key}>
-              <label htmlFor={"conference-field-" + key}>{label}</label>
-              <select id={"conference-field-" + key} value={fields[key]}
-                onChange={(event) => setFields({ ...fields, [key]: event.target.value })}>
-                <option value="off">받지 않음</option>
-                <option value="optional">선택 입력</option>
-                <option value="required">필수 입력</option>
-              </select>
-            </div>
+            <fieldset key={key} className="conferenceFieldSetting">
+              <legend>{label}</legend>
+              <div className="conferenceFieldModes">
+                {fieldModes.map(([mode, title]) => (
+                  <label key={mode}>
+                    <input type="radio" name={"conference-field-" + key} value={mode} checked={fields[key] === mode}
+                      onChange={() => setFields((previous) => ({ ...previous, [key]: mode }))} />
+                    {title}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           ))}
         </div>
       </section>

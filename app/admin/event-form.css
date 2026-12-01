@@ -12,10 +12,55 @@
 .conferenceEditorKind legend { font-weight: 650; margin-bottom: 6px; }
 .conferenceEditorKind label { margin-inline-end: 16px; }
 .portal .conferenceEditor input[type="radio"] { width: 16px; min-height: 0; vertical-align: middle; }
-.conferenceFieldSettings { display: grid; gap: 6px; }
-.conferenceFieldSettings > div { display: grid; grid-template-columns: minmax(85px, .8fr) minmax(0, 1.2fr); align-items: center; gap: 12px; }
+.conferenceFieldSettings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 12px; }
+.conferenceFieldSetting, .conferenceScheduleGroup {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.conferenceFieldSetting legend, .conferenceScheduleGroup legend { padding: 0 5px; font-size: 14px; font-weight: 700; }
+.conferenceFieldModes { display: flex; flex-wrap: wrap; gap: 6px; }
+.conferenceFieldModes label {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px;
+  border: 1px solid var(--line); border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+.conferenceFieldModes label:has(:checked) { color: #173257; border-color: #728cad; background: #eaf0f8; }
+.portal .conferenceFieldModes input[type="radio"] { width: 13px; margin: 0; padding: 0; }
 .conferenceFeeRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(85px, .55fr) auto; gap: 8px; align-items: end; }
 .portal .conferenceFeeRow button { padding-inline: 12px; }
 .portal .conferenceEditor button:disabled { opacity: .52; cursor: default; }
 .portal .conferenceEditor .notice-tool { color: #182f4e; background: #fff; padding: 3px 7px; min-height: 32px; border-radius: 6px; }
 .portal .conferenceEditor .notice-tool[aria-pressed="true"] { background: #e4ecf7; color: #112b50; }
+.conferenceSchedule { display: grid; gap: 10px; }
+.portal .conferenceEditor .conferenceDateTrigger {
+  width: 100%; justify-content: flex-start; gap: 9px; min-height: 60px; padding: 8px 12px;
+  color: #173257; background: #f4f7fc; border: 1px solid #cfdbec; border-radius: 8px; text-align: left;
+}
+.conferenceDateTrigger small, .conferenceDateTrigger strong { display: block; }
+.conferenceDateTrigger small { color: #4b6383; font-size: 12px; }
+.conferenceDateTrigger strong { font-size: 14px; font-weight: 650; }
+.conferenceDateTrigger svg { flex: none; }
+.conferenceDateCheck { margin-inline-start: auto; }
+.conferenceDateDialog {
+  box-sizing: border-box; width: min(396px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+  padding: clamp(12px, 4vw, 20px); border: 1px solid #cfdbec; border-radius: 16px; background: white; color: #173257;
+}
+.conferenceDateDialog::backdrop { background: rgb(16 29 53 / 45%); }
+.portal .conferenceDateDialog h2 { font-size: 19px; margin-bottom: 10px; letter-spacing: 0; }
+.conferenceCalendarHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.conferenceCalendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.conferenceWeekday { padding-block: 4px; color: #526580; font-size: 13px; }
+.portal .conferenceCalendar button, .portal .conferenceCalendarHeader button {
+  min-height: 34px; padding: 2px; border-radius: 8px; color: #173257; background: #f4f7fc; font-size: 14px;
+}
+.portal .conferenceCalendarHeader button { width: 36px; }
+.portal .conferenceCalendar button:hover { background: #dae7f6; }
+.portal .conferenceCalendar button[aria-current="date"] { box-shadow: inset 0 0 0 1px #8da4c2; }
+.portal .conferenceCalendar button[aria-pressed="true"] { background: #173257; color: white; }
+.conferenceCalendarTime { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 12px; }
+.portal .conferenceCalendarTime button { min-height: 44px; padding-inline: 10px; border-radius: 8px; }
+.conferenceCalendarPreview { margin: 10px 0; padding: 8px 10px; background: #edf3fb; border-radius: 8px; font-size: 14px; }
+.conferenceCalendarActions { display: flex; justify-content: flex-end; gap: 8px; }
+.conferenceScheduleWarning { color: #922424; margin: 0; font-size: 14px; }
