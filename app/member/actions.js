@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { signupConsentVersion } from "../../lib/member-consent";
 import {
   allowedAttempt,
   checkPassword,
@@ -20,6 +21,8 @@ import {
 } from "../../lib/portal";
 
 export async function join(form) {
+  if (form.get("consent_version") !== signupConsentVersion)
+    withNote("/member/join", "consentChanged");
   const name = fields(form, "name"),
     email = fields(form, "email").toLowerCase(),
     organization = fields(form, "organization"),
@@ -35,9 +38,12 @@ export async function join(form) {
     email.length > 254 ||
     password.length < 10 ||
     password.length > 128 ||
-    !form.has("consent")
+    form.get("terms_consent") !== "agree" ||
+    form.get("privacy_consent") !== "agree"
   )
     withNote("/member/join", "invalid");
+  if (password !== form.get("password_confirmation"))
+    withNote("/member/join", "passwordMismatch");
   const { DB } = await portalEnv();
   const ip = (await headers()).get("cf-connecting-ip") || "local";
   if (!(await allowedAttempt(DB, "signup", ip, 20)))
@@ -45,7 +51,7 @@ export async function join(form) {
   const memberId = id(),
     now = timestamp();
   const result = await DB.prepare(
-    "INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+    "INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at,signup_consent_version) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
   )
     .bind(
       memberId,
@@ -56,6 +62,7 @@ export async function join(form) {
       await hashPassword(password),
       now,
       now,
+      signupConsentVersion,
     )
     .run();
   if (!result.meta.changes) withNote("/member/join", "duplicate");

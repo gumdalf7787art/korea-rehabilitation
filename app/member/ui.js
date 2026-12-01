@@ -17,6 +17,8 @@ export function Field({ title, children, ...props }) {
 }
 const notes = {
   invalid: "입력값과 필수 항목을 확인해 주세요.",
+  passwordMismatch: "비밀번호와 비밀번호 확인이 일치하지 않습니다.",
+  consentChanged: "가입 안내가 변경되었습니다. 최신 약관과 개인정보 안내를 확인해 주세요.",
   credentials: "이메일 또는 비밀번호를 확인해 주세요.",
   rate: "요청이 많습니다. 15분 후 다시 시도해 주세요.",
   duplicate:
