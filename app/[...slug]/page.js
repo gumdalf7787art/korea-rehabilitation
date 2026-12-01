@@ -485,19 +485,23 @@ const boardNames = {
 };
 
 function ConferenceArchive({ model }) {
-  const { program, programNote, archiveBody, attachments } = model;
+  const { program, programNote, archiveBody, archiveSource, archiveSummary, attachments } = model;
   return (
     <section className="conferenceProgram" aria-labelledby="conference-program-title">
       <h2 id="conference-program-title">{program ? "학술대회 프로그램" : "행사 자료"}</h2>
       {programNote && <p>{programNote}</p>}
+      {archiveSummary && <p>{archiveSummary}</p>}
       {program && <img src={program.image} width={program.width} height={program.height}
         alt={model.title + " 공식 프로그램"} />}
       {archiveBody && <div className="legacyBody conferenceArchiveBody" dangerouslySetInnerHTML={{ __html: archiveBody }} />}
-      {!program && !archiveBody && <p>기존 게시물에 별도 본문이나 첨부자료가 없습니다.</p>}
+      {!program && !archiveBody && !archiveSummary && !attachments?.length && (
+        <p>기존 게시물에 별도 본문이나 첨부자료가 없습니다.</p>
+      )}
       <div className="contentActions">
         <Link href="/education/calendar">학술대회 목록</Link>
         {program && <a href={program.image} download>프로그램 이미지 다운로드</a>}
         {attachments?.map(({ path, label }) => <a key={label} href={path} download={label}>{label}</a>)}
+        {archiveSource && <a href={archiveSource} target="_blank" rel="noopener noreferrer">출처 보기</a>}
       </div>
     </section>
   );

@@ -8,7 +8,7 @@ const conferences = [...archiveEvents].sort((a, b) =>
 export default function ConferenceCards() {
   return (
     <ul className="conferenceCards" aria-label="학술대회 목록">
-      {conferences.map(({ path, title, date, postedDate, thumbnail, program, archiveBody }) => (
+      {conferences.map(({ path, title, date, postedDate, thumbnail, program, archiveBody, attachments }) => (
         <li className="conferenceCard" key={path}>
           <Link href={path}>
             <div className="conferenceCardCover">
@@ -23,7 +23,7 @@ export default function ConferenceCards() {
                 <time dateTime={date || postedDate}>{(date || postedDate).replaceAll("-", ".")}</time>
               </p>
               <span className="conferenceCardAction">
-                {program ? "프로그램 보기" : archiveBody ? "자료 보기" : "행사 보기"}
+                {program ? "프로그램 보기" : archiveBody || attachments?.length ? "자료 보기" : "행사 보기"}
                 <ArrowUpRight size={15} aria-hidden="true" />
               </span>
             </div>

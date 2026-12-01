@@ -406,6 +406,216 @@
         "height": 5609
       },
       "programNote": "기존 게시물의 분할 이미지 대신 대한재활의학회에 게시된 동일 행사의 전체 프로그램을 제공합니다."
+    },
+    {
+      "id": "2016-spring",
+      "date": "2016-04-10",
+      "title": "2016년 대한재활의학과의사회 춘계학술대회 및 총회",
+      "venue": "그랜드힐튼 서울호텔 컨벤션센터 4층",
+      "time": "09:00–16:00",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=12430",
+      "organizer": "대한재활의학과의사회",
+      "summary": "당시 공지에 실린 강의 시간표와 행사 안내문입니다.",
+      "program": {
+        "image": "/media/conferences/2016-spring-program.jpg",
+        "thumbnail": "/media/conferences/2016-spring-cover.webp",
+        "width": 645,
+        "height": 759
+      },
+      "attachments": [
+        {
+          "label": "2016년 춘계학술대회 안내.hwp",
+          "path": "/media/conferences/2016-spring-notice.hwp"
+        }
+      ]
+    },
+    {
+      "id": "2015-autumn",
+      "date": "2015-11-22",
+      "title": "2015년 대한재활의학과의사회 추계학술대회 및 제20회 정기총회",
+      "venue": "SC 컨벤션센터 국제회의장",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=10041",
+      "organizer": "대한재활의학과의사회",
+      "summary": "공식 포스터와 리플렛에 학술대회의 안내와 프로그램이 실려 있습니다.",
+      "program": {
+        "image": "/media/conferences/2015-autumn-program.jpg",
+        "thumbnail": "/media/conferences/2015-autumn-cover.webp",
+        "width": 650,
+        "height": 2670
+      },
+      "attachments": [
+        {
+          "label": "2015년 추계학술대회 리플렛.pdf",
+          "path": "/media/conferences/2015-autumn-leaflet.pdf"
+        }
+      ]
+    },
+    {
+      "id": "2014-autumn",
+      "date": "2014-09-28",
+      "title": "2014년 추계학술대회 및 제19회 정기총회",
+      "venue": "가톨릭대학교 성의교정 의생명산업연구원",
+      "source": "https://www.rm.or.kr/?c=1/6",
+      "organizer": "대한재활의학과 개원의사회",
+      "summary": "의사회 연혁에서 확인한 행사입니다. 별도 프로그램 원본은 확인되지 않았습니다."
+    },
+    {
+      "id": "2013-autumn",
+      "date": "2013-11-24",
+      "title": "2013년 추계연수강좌 및 제18회 정기총회",
+      "venue": "고려대학교 유광사홀",
+      "source": "https://www.rm.or.kr/?c=1/6",
+      "organizer": "대한재활의학과 개원의사회",
+      "summary": "의사회 연혁에서 확인한 행사입니다. 별도 프로그램 원본은 확인되지 않았습니다."
+    },
+    {
+      "id": "2012-autumn",
+      "date": "2012-11-25",
+      "title": "2012년 추계연수강좌 및 개원의사회 비상총회",
+      "venue": "연세대학교 간호관 진리관",
+      "source": "https://www.rm.or.kr/?c=1/6",
+      "organizer": "대한재활의학과 개원의사회",
+      "summary": "의사회 연혁에서 확인한 행사입니다. 별도 프로그램 원본은 확인되지 않았습니다."
+    },
+    {
+      "id": "2012-spring",
+      "date": "2012-05-19",
+      "title": "2012년 춘계학회 워크숍 및 총회",
+      "venue": "대전 유성 유진호텔 별관 금강홀",
+      "source": "https://www.rm.or.kr/?c=1/6",
+      "organizer": "대한재활의학과 개원의사회",
+      "summary": "의사회 연혁에서 확인한 행사입니다. 별도 프로그램 원본은 확인되지 않았습니다."
+    },
+    {
+      "id": "2011-autumn",
+      "date": "2011-11-27",
+      "title": "2011년 추계연수강좌 및 총회",
+      "venue": "연세대학교 간호대학 진리관",
+      "theme": "의료분쟁 조정법, 개인정보보호법 및 재활수가 변동",
+      "source": "https://www.rm.or.kr/?c=1/6",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "의사회 연혁에서 확인한 행사입니다. 별도 프로그램 원본은 확인되지 않았습니다."
+    },
+    {
+      "id": "2011-spring",
+      "date": "2011-05-29",
+      "title": "2011년 대한재활의학과 개원의협의회 춘계연수강좌",
+      "venue": "연세대학교 간호대학 진리관",
+      "time": "09:10–17:10",
+      "theme": "반복적 경두개 자기자극 치료, 암재활 환자 관리 및 세무검증",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=9389",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "당시 공지에 첨부된 연수강좌 안내문을 보관했습니다.",
+      "attachments": [
+        {
+          "label": "2011년 춘계연수강좌 안내.hwp",
+          "path": "/media/conferences/2011-spring-notice.hwp"
+        }
+      ]
+    },
+    {
+      "id": "2008-rehabilitation-symposium",
+      "date": "2008-07-05",
+      "title": "2008년 대한재활의학과 개원의협의회 전문 재활 치료 심포지엄",
+      "venue": "서울대학교병원 본관 지하 B 강당",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=9057",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "공식 공지에 현지조사, 보험급여와 심사 기준, 재활전문병원 운영, 전문재활서비스 인증 관련 발표 일정이 남아 있습니다."
+    },
+    {
+      "id": "2007-autumn",
+      "date": "2007-12-02",
+      "title": "2007년 제12차 정기총회 및 추계연수강좌",
+      "venue": "건국대학교 새천년기념관 대회의실",
+      "time": "09:00–18:00",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8975",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "당시 공지에서 행사 일시와 장소를 확인했습니다. 첨부 일정 파일은 원본 서버에서 내려받을 수 없습니다."
+    },
+    {
+      "id": "2005-autumn",
+      "date": "2005-11-20",
+      "title": "2005년 추계연수강좌 및 정기총회",
+      "venue": "백범기념관 컨벤션홀·대강당",
+      "time": "09:30–17:40",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8612",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "공식 공지에 보험심사 사례, 외래 신경차단술, 복합부위통증증후군과 교정술 등의 연수 일정이 남아 있습니다."
+    },
+    {
+      "id": "2005-spring",
+      "date": "2005-05-22",
+      "title": "2005년 대한재활의학과 개원의협의회 춘계연수강좌",
+      "venue": "한양대학교 종합연구기술동(HIT관) 6층 대강당",
+      "time": "10:00–17:30",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8551",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "당시 공지에 첨부된 연수강좌 안내문을 보관했습니다.",
+      "attachments": [
+        {
+          "label": "2005년 춘계연수강좌 안내.hwp",
+          "path": "/media/conferences/2005-spring-notice.hwp"
+        }
+      ]
+    },
+    {
+      "id": "2004-autumn",
+      "date": "2004-11-21",
+      "title": "2004년 제9차 정기총회 및 추계연수강좌",
+      "venue": "한양대학교 종합연구기술동 대강당",
+      "time": "10:00–17:50",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8498",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "공식 공지에 외래 신경차단술, 보험 현지조사 대응, 스포츠클리닉과 외래 응급처치 관련 강의 일정이 남아 있습니다."
+    },
+    {
+      "id": "2004-spring",
+      "date": "2004-05-23",
+      "title": "2004년 임시총회 및 춘계연수강좌",
+      "venue": "건국대학교 새천년기념관 대회의실",
+      "time": "10:00–17:30",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8461",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "공식 공지에 골다공증, 근골격계 통증, 의료사고 대응과 도수치료 관련 강의 일정이 남아 있습니다."
+    },
+    {
+      "id": "2003-autumn",
+      "date": "2003-11-23",
+      "title": "2003년 추계연수강좌 및 총회",
+      "venue": "한양대학교 종합연구기술동(HIT관)",
+      "time": "10:00–17:00",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8399",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "공식 공지에 외래 정형외과 술기, 보험 청구, 재활전문병원 운영과 임상영양 관련 강의 일정이 남아 있습니다."
+    },
+    {
+      "id": "2003-spring",
+      "date": "2003-06-01",
+      "title": "2003년 춘계연수강좌",
+      "venue": "연세대학교 상경대 대우관",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8355",
+      "organizer": "대한재활의학과 개원의협의회",
+      "theme": "증식치료, 침전기자극 및 도수치료",
+      "summary": "공식 공지에서 각 강의 시간과 발표자를 확인할 수 있습니다."
+    },
+    {
+      "id": "2002-practice-course",
+      "date": "2002-11-02",
+      "title": "2002년 개원 강좌",
+      "venue": "코엑스 인터컨티넨탈호텔 지하 1층 알레그로룸",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8323",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "당시 마감 공지에서 개최일과 행사장을 확인했습니다."
+    },
+    {
+      "id": "2001-autumn",
+      "date": "2001-12-02",
+      "title": "2001년 추계연수강좌 및 워크숍",
+      "venue": "삼성동 인터컨티넨탈호텔 컨벤션센터",
+      "time": "09:00–17:00",
+      "source": "https://www.karm.or.kr/bbs/?code=news&mode=view&number=8271",
+      "organizer": "대한재활의학과 개원의협의회",
+      "summary": "공식 공지에 근골격계 통증, 침술·뜸, 근육내 자극요법 등의 강의와 증례 시간표가 남아 있습니다. 별도 워크숍은 12월 6일로 안내됐습니다."
     }
   ],
   "gallery": [
