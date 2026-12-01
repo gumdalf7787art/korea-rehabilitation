@@ -1,18 +1,18 @@
 import Link from "next/link";
 import ChannelTV from "./channel-tv";
 import { getChannelVideos } from "../lib/channel-videos";
-import { getMedicalNews, medicalNewsUrl } from "../lib/medical-news";
+import { getMedicalNews, medicalNewsSource } from "../lib/medical-news";
 import HomeMenu from "./home-menu";
 import HomeNews from "./home-news";
 import HomeHero from "./hero-carousel";
 import HomeGallery from "./home-gallery";
 import SponsorStrip from "./sponsor-strip";
 import { permanentRedirect, redirect } from "next/navigation";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { articles, archiveEvents, galleryPosts } from "../lib/content";
 import { portalEnv } from "../lib/portal";
 import { listLegacyBoard } from "../lib/legacy-board-store";
-import { siteName, siteUrl, description } from "../lib/site";
+import { siteName, siteUrl, description, medicalNewsPage } from "../lib/site";
 export const metadata = { alternates: { canonical: "/" } };
 async function readHome() {
   const { DB } = await portalEnv();
@@ -139,10 +139,10 @@ export default async function Home({ searchParams }) {
     },
     {
       id: "home-medical-news",
-      title: "최근 의료계 뉴스",
-      href: medicalNewsUrl,
+      title: medicalNewsPage.title,
+      href: medicalNewsPage.path,
       external: true,
-      entries: headlines,
+      entries: headlines.slice(0, 6),
     },
   ];
   const schema = {
@@ -187,15 +187,9 @@ export default async function Home({ searchParams }) {
             <section key={id} aria-labelledby={id}>
               <div className="sectionTitle">
                 <h2 id={id}>{title}</h2>
-                {external ? (
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    메디칼업저버 <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                ) : (
-                  <Link href={href} aria-label={`${title} 더보기`}>
-                    더보기 <ChevronRight size={15} aria-hidden="true" />
-                  </Link>
-                )}
+                <Link href={href} aria-label={`${title} 더보기`}>
+                  더보기 <ChevronRight size={15} aria-hidden="true" />
+                </Link>
               </div>
               {entries.length ? (
                 <ul className="homeBoardList">
@@ -212,6 +206,7 @@ export default async function Home({ searchParams }) {
                   })}
                 </ul>
               ) : <p className="homeBoardEmpty">{external ? "뉴스를 불러오지 못했습니다." : "최근 게시글이 없습니다."}</p>}
+              {external && <small className="homeBoardSource">출처 {medicalNewsSource}</small>}
             </section>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { siteUrl } from "../lib/site";
+import { medicalNewsPage, siteUrl } from "../lib/site";
 import { publicPages } from "../lib/content";
 import { portalEnv } from "../lib/portal";
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ export default async function sitemap() {
       lastModified: e.updated_at,
     })),
     { url: siteUrl + "/" },
+    { url: siteUrl + medicalNewsPage.path },
     ...publicPages.map((p) => ({
       url: siteUrl + p.path,
       ...(p.date ? { lastModified: p.date } : {}),

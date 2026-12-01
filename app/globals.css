@@ -697,8 +697,14 @@ svg {
   overflow-wrap: anywhere;
 }
 .homeBoardList time,
-.homeBoardEmpty {
+.homeBoardEmpty,
+.homeBoardSource {
   color: var(--muted);
+}
+.homeBoardSource {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
 }
 @media (max-width: 860px) {
   .homeBoardGrid {
