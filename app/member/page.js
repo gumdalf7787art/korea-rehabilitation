@@ -78,13 +78,13 @@ function DashboardPanel({ title, href, children }) {
   );
 }
 
-function RegistrationDetails({ row, member, paymentStatus }) {
+function RegistrationDetails({ row, member, registrationStatus, paymentStatus }) {
   const fields = [
     ["신청자", member.name],
     ["대회 일정", dateKR(row.starts_at)],
     ["등록 일시", dateKR(row.created_at) + " (한국 시간)"],
-    ["신청 상태", statusName[row.status]],
-    ["등록비", row.fee === 0 ? "무료" : money(row.fee)],
+    ["신청 상태", registrationStatus],
+    ["등록비", money(row.fee)],
     ["납부 상태", paymentStatus],
   ];
   if (row.paid_at) fields.push(["입금 확인일", receiptDay(row.paid_at)]);
@@ -105,13 +105,16 @@ function RegistrationRows({ rows, member }) {
   return (
     <ul className="memberHistory">
       {rows.map((row) => {
+        const registered = row.status === "registered";
+        const hasFee = row.fee > 0;
         const hasReceipt = canIssueEventReceipt(row);
-        const unpaid = row.status === "registered" && row.fee > 0 && !row.paid_at;
-        const paymentStatus = row.status !== "registered" ? "해당 없음" : row.fee === 0 ? "무료" : unpaid ? "입금 전" : "입금 확인";
-        const status = row.status === "registered" ? paymentStatus : statusName[row.status];
+        const unpaid = registered && hasFee && !row.paid_at;
+        const registrationStatus = registered ? "등록 완료" : statusName[row.status];
+        const paymentStatus = !registered ? "해당 없음" : !hasFee ? "납부 대상 아님" : unpaid ? "입금 전" : "입금 확인";
+        const status = registered && hasFee ? paymentStatus : registrationStatus;
         const receiptUnavailable = hasReceipt ? undefined : unpaid
           ? "입금이 확인되면 영수증을 출력할 수 있습니다."
-          : row.status === "registered" && row.fee === 0 ? "무료 등록은 납부 영수증이 발급되지 않습니다."
+          : registered && !hasFee ? "납부한 금액이 없어 발급된 영수증이 없습니다."
             : "이 신청 건에 발급된 영수증이 없습니다.";
         return (
           <li key={row.id} className="memberRegistrationRow">
@@ -122,7 +125,7 @@ function RegistrationRows({ rows, member }) {
             <div className="memberRegistrationActions">
               <span className="memberStatus" data-status={unpaid ? "waiting" : row.status}>{status}</span>
               <MemberRecordDialog
-                registration={<RegistrationDetails row={row} member={member} paymentStatus={paymentStatus} />}
+                registration={<RegistrationDetails row={row} member={member} registrationStatus={registrationStatus} paymentStatus={paymentStatus} />}
                 receipt={hasReceipt ? <EventReceipt member={member} payment={row} /> : null}
                 receiptUnavailable={receiptUnavailable}
               />
