@@ -24,7 +24,7 @@ export default function HomeBanners({ banners }) {
     try {
       if (sessionStorage.getItem(dismissVersionKey) === popupVersion) return;
     } catch {}
-    if (!modal.open) modal.showModal();
+    if (!modal.open) modal.show();
     return () => { if (modal.open) modal.close(); };
   }, [popupVersion]);
 
@@ -58,7 +58,14 @@ export default function HomeBanners({ banners }) {
       )}
       {popup && (
         <dialog className="homePopupBanner" ref={dialog} aria-label="홈페이지 안내"
-          onCancel={dismiss}>
+          onCancel={dismiss}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              dismiss();
+              event.currentTarget.close();
+            }
+          }}>
           {popup.image ? (
             popup.link ? <a className="homePopupImageLink" href={popup.link}>
               <img src={popup.image} alt={popup.body || "안내 배너 자세히 보기"} />

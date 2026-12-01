@@ -14,6 +14,11 @@
 .homeNoticeBanner + .homeNoticeBanner { border-top: 1px solid #ffffff38; }
 .homeNoticeBanner a { color: inherit; }
 .homePopupBanner {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  margin: auto;
+  height: fit-content;
   width: max-content;
   max-width: min(520px, calc(100vw - 32px));
   max-height: 90dvh;
@@ -21,10 +26,10 @@
   border: 1px solid #cad5e4;
   border-radius: 12px;
   padding: 0;
+  background: #fff;
   color: #101d35;
   overflow-wrap: anywhere;
 }
-.homePopupBanner::backdrop { background: #0b172bcc; }
 .homePopupImageLink { display: block; }
 .homePopupImageLink:focus-visible { outline: 2px solid #139db9; outline-offset: -3px; }
 .homePopupBanner img {
