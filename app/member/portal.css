@@ -187,6 +187,54 @@
   max-width: 720px;
 }
 .receiptTest { border: 1px solid #986420; color: #735018; padding: 10px 14px; border-radius: 8px; font-weight: 650; }
+.portal.duesReceiptDialog {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(12px, 3vw, 24px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.duesReceiptDialog::backdrop { background: rgb(16 29 53 / 64%); }
+.duesReceiptToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 650; }
+.duesReceiptToolbar button.secondary { width: 42px; padding: 0; }
+.portal .duesReceipt {
+  margin-block: 14px;
+  padding: clamp(16px, 4vw, 36px);
+  border: 1px solid var(--line);
+  background: white;
+}
+.portal.duesReceiptPage { max-width: 640px; }
+.portal .duesReceipt :is(h1, h2) {
+  margin: 0 0 22px;
+  color: var(--brand-deep);
+  font-size: clamp(21px, 4.5vw, 29px);
+  text-align: center;
+}
+.portal .duesReceipt dl { display: block; border-top: 2px solid var(--accent); margin: 0 0 20px; }
+.duesReceipt dl div {
+  display: grid;
+  grid-template-columns: minmax(74px, 26%) minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.duesReceipt dd { overflow-wrap: anywhere; }
+.duesReceipt p { font-size: 14px; }
+.duesReceiptIssuer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  color: var(--brand-deep);
+}
+.duesReceiptIssuer img { display: block; width: 64px; height: auto; }
+.portal.duesReceiptDialog .actions { justify-content: center; }
 .portal section {
   scroll-margin-top: 90px;
 }
@@ -211,4 +259,23 @@
   .portal.receipt .box {
     border: 1px solid #aaa;
   }
+  body:has(> .duesReceiptDialog[open]) > :not(.duesReceiptDialog),
+  .duesReceiptDialog .duesReceiptToolbar,
+  .duesReceiptDialog .actions {
+    display: none !important;
+  }
+  body:has(> .duesReceiptDialog[open]) { overflow: visible; }
+  .portal.duesReceiptDialog {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: white;
+  }
+  .duesReceiptDialog::backdrop { display: none; }
+  .portal .duesReceipt { break-inside: avoid; margin: 0; padding: 28px; }
 }

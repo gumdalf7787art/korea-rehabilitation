@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, FileText, LayoutDashboard, LogOut, MessagesSquare, Pencil, Settings, UserRound, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, MessagesSquare, Pencil, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
 import { logout, updateProfile } from "./actions";
 import { Empty, Field, Note, statusName } from "./ui";
+import DuesReceipt, { receiptDay } from "./receipt/dues-receipt";
+import DuesReceiptDialog from "./receipt/dues-receipt-dialog";
 import "./dashboard.css";
 
 export const metadata = { title: "마이페이지" };
@@ -97,14 +99,14 @@ function RegistrationRows({ rows }) {
   );
 }
 
-function PaymentRows({ rows }) {
+function PaymentRows({ rows, member }) {
   if (!rows.length) return <Empty>확인된 연회비 납부 내역이 없습니다.</Empty>;
   return (
     <ul className="memberHistory">
       {rows.map((row) => (
         <li key={row.id}>
-          <div><strong className="memberRecordTitle">{row.year}년 연회비{row.is_test ? " (테스트)" : ""}</strong><p>{money(row.amount)} · {dateKR(row.paid_at)}</p></div>
-          <Link className="memberReceiptLink" href={"/member/receipt/dues/" + row.id}><FileText size={15} aria-hidden="true" />영수증 보기</Link>
+          <div><strong className="memberRecordTitle">{row.year}년 연회비{row.is_test ? " (테스트)" : ""}</strong><p>{money(row.amount)} · {receiptDay(row.paid_at)}</p></div>
+          <DuesReceiptDialog><DuesReceipt member={member} payment={row} /></DuesReceiptDialog>
         </li>
       ))}
     </ul>
@@ -121,7 +123,7 @@ function SummaryCard({ title, value, detail, href, icon: Icon, primary }) {
   );
 }
 
-function Dashboard({ registrations, dues, year }) {
+function Dashboard({ registrations, dues, year, member }) {
   const registered = registrations.filter((row) => row.status === "registered");
   const currentDues = dues.find((row) => row.year === year);
   return (
@@ -136,7 +138,7 @@ function Dashboard({ registrations, dues, year }) {
         <RegistrationRows rows={registrations.slice(0, 4)} />
       </DashboardPanel>
       <DashboardPanel title="최근 연회비 납부" href={views.dues.href}>
-        <PaymentRows rows={dues.slice(0, 3)} />
+        <PaymentRows rows={dues.slice(0, 3)} member={member} />
       </DashboardPanel>
     </>
   );
@@ -216,7 +218,7 @@ export default async function MyPage({ searchParams }) {
   const memberId = member.id;
   const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,e.title,e.starts_at
     FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.member_id=? ORDER BY e.starts_at DESC`).bind(memberId);
-  const duesQuery = DB.prepare("SELECT id,year,amount,paid_at,is_test FROM dues WHERE member_id=? ORDER BY year DESC").bind(memberId);
+  const duesQuery = DB.prepare("SELECT id,year,amount,paid_at,confirmed_at,is_test FROM dues WHERE member_id=? ORDER BY year DESC").bind(memberId);
   let content;
   if (view === "profile" || view === "edit") {
     const profile = await DB.prepare(`SELECT mobile_phone,hospital_address,medical_school,training_hospital,specialist_number,
@@ -226,13 +228,13 @@ export default async function MyPage({ searchParams }) {
   } else if (view === "registrations") {
     content = <DashboardPanel title="전체 등록 내역"><RegistrationRows rows={(await registrationQuery.all()).results} /></DashboardPanel>;
   } else if (view === "dues") {
-    content = <DashboardPanel title="연도별 납부 내역"><PaymentRows rows={(await duesQuery.all()).results} /></DashboardPanel>;
+    content = <DashboardPanel title="연도별 납부 내역"><PaymentRows rows={(await duesQuery.all()).results} member={member} /></DashboardPanel>;
   } else if (view === "posts") {
     const { results } = await DB.prepare("SELECT id,subject,category,board,body,response,created_at FROM consultations WHERE member_id=? ORDER BY created_at DESC").bind(memberId).all();
     content = <MemberPosts posts={results} />;
   } else {
     const [registrations, dues] = await DB.batch([registrationQuery, duesQuery]);
-    content = <Dashboard registrations={registrations.results} dues={dues.results} year={year} />;
+    content = <Dashboard registrations={registrations.results} dues={dues.results} year={year} member={member} />;
   }
   return (
     <main className="portal memberWorkspace">

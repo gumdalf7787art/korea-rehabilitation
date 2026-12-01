@@ -88,7 +88,19 @@
 .memberPanel { margin-top: 16px; padding: clamp(15px, 2vw, 24px); border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .memberPanelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .memberPanelHead h2 { margin: 0; font-size: 18px; color: var(--brand-deep); }
-.memberPanelHead a, .memberWorkspace .memberReceiptLink { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.memberPanelHead a { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.memberWorkspace .memberReceiptLink {
+  flex: none;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--brand-tint);
+  color: var(--accent);
+  font-size: 13px;
+}
+.memberWorkspace .memberReceiptLink:hover { background: var(--brand-hover); }
 .memberHistory { padding: 0; list-style: none; margin: 0; }
 .memberHistory li { display: flex; align-items: start; justify-content: space-between; gap: 8px 14px; padding: 13px 0; border-top: 1px solid var(--line); }
 .memberHistory li:last-child { padding-bottom: 0; }

@@ -1,5 +1,10 @@
 "use client";
 
-export default function PrintReceipt() {
-  return <button type="button" onClick={() => window.print()}>인쇄 / PDF 저장</button>;
+export default function PrintReceipt({ label = "인쇄 및 PDF 저장" }) {
+  async function print(event) {
+    const seal = event.currentTarget.closest("dialog, article")?.querySelector(".duesReceiptIssuer img");
+    if (seal) await seal.decode().catch(() => {});
+    window.print();
+  }
+  return <button type="button" onClick={print}>{label}</button>;
 }
