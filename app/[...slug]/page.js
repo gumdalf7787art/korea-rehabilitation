@@ -4,7 +4,6 @@ import ConferenceCards from "../conference-cards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  archiveEvents,
   articles,
   childPages,
   galleryPosts,
@@ -306,17 +305,6 @@ async function Listing({ model, q, page, searchType }) {
     );
   } else if (view === "events") {
     return <ConferenceCards />;
-  } else if (["archive", "workshops"].includes(view)) {
-    if (view === "archive")
-      rows = [
-        ...(await listEvents(q, "archive")),
-        ...filter(archiveEvents, q),
-      ].sort(byDate);
-    if (view === "workshops") {
-      rows = [...(await listEvents(q)), ...filter(archiveEvents, q)].filter(
-        (r) => /워크숍|워크샵|실습|workshop/i.test(r.title),
-      );
-    }
   } else if (["insurance", "notices", "policy"].includes(view)) {
     const section = view === "insurance" ? "insurance" : "news";
     const archive = articles.filter((r) =>
@@ -388,14 +376,6 @@ function Gallery({ q, page }) {
 async function Overview({ section }) {
   const children = childPages(section.slug);
   let feature;
-  if (section.slug === "education")
-    feature = {
-      title: "교육 일정",
-      rows: await listEvents("", "upcoming"),
-      empty: "현재 접수 예정인 행사가 없습니다.",
-      link: "/education/archive",
-      label: "역대 행사 보기",
-    };
   if (section.slug === "news" || section.slug === "insurance") {
     const rows = [
       ...(await listArticles(section.slug)),
@@ -420,11 +400,6 @@ async function Overview({ section }) {
         <section className="contentFeature">
           <h2>{feature.title}</h2>
           <ResultList rows={feature.rows} empty={feature.empty} />
-          {feature.link && (
-            <ActionLinks
-              links={[{ label: feature.label, href: feature.link }]}
-            />
-          )}
         </section>
       )}
     </>
@@ -465,7 +440,7 @@ function Breadcrumbs({ section, model, parent }) {
       mainEntityOfPage: siteUrl + model.path,
       publisher: { "@id": siteUrl + "/#organization" },
     });
-  if (model.group === "행사 기록") {
+  if (model.group === "행사 기록" && model.date) {
     const venue = model.facts.find(([key]) => key === "장소")?.[1];
     structured.push({
       "@type": "EducationEvent",
@@ -507,8 +482,26 @@ const boardNames = {
   "/news/gallery": "포토갤러리",
   "/insurance/notices": "보험",
   "/insurance/post": "보험",
-  "/education/archive": "역대 학술대회",
 };
+
+function ConferenceArchive({ model }) {
+  const { program, programNote, archiveBody, attachments } = model;
+  return (
+    <section className="conferenceProgram" aria-labelledby="conference-program-title">
+      <h2 id="conference-program-title">{program ? "학술대회 프로그램" : "행사 자료"}</h2>
+      {programNote && <p>{programNote}</p>}
+      {program && <img src={program.image} width={program.width} height={program.height}
+        alt={model.title + " 공식 프로그램"} />}
+      {archiveBody && <div className="legacyBody conferenceArchiveBody" dangerouslySetInnerHTML={{ __html: archiveBody }} />}
+      {!program && !archiveBody && <p>기존 게시물에 별도 본문이나 첨부자료가 없습니다.</p>}
+      <div className="contentActions">
+        <Link href="/education/calendar">학술대회 목록</Link>
+        {program && <a href={program.image} download>프로그램 이미지 다운로드</a>}
+        {attachments?.map(({ path, label }) => <a key={label} href={path} download={label}>{label}</a>)}
+      </div>
+    </section>
+  );
+}
 
 function BoardPostTitle({ model, board }) {
   return (
@@ -535,25 +528,26 @@ export default async function ContentPage({ params, searchParams }) {
   const section = sections.find((s) => s.slug === slug[0]);
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const page = Math.max(1, parseInt(query.p, 10) || 1);
-  const parent =
-    slug.length === 3 ? index.get("/" + slug.slice(0, 2).join("/")) : null;
+  const isConferenceArchive = model.group === "행사 기록";
+  const parent = isConferenceArchive ? index.get("/education/calendar")
+    : slug.length === 3 ? index.get("/" + slug.slice(0, 2).join("/")) : null;
   const board = slug.length === 3 && boardNames["/" + slug.slice(0, 2).join("/")];
-  const isBoardPost = Boolean(board && model.date && !model.program);
+  const isBoardPost = Boolean(board && model.date);
   const links = [...(model.links || [])];
-  if (model.source && !model.program) links.push({ label: "공식 원문 보기", href: model.source });
+  if (model.source && !isConferenceArchive) links.push({ label: "공식 원문 보기", href: model.source });
   return (
     <main className={isBoardPost ? "contentPage boardPost" : "contentPage"}>
       <div className="contentFrame">
-        <Breadcrumbs section={section} model={model} parent={parent} />
+        <Breadcrumbs section={isConferenceArchive ? null : section} model={model} parent={parent} />
         {isBoardPost ? <BoardPostTitle model={model} board={board} /> : <header className="contentTitle">
           <h1>{model.title}</h1>
-          {!model.program && <p>{model.description}</p>}
+          {!isConferenceArchive && <p>{model.description}</p>}
         </header>}
         {slug.length === 1 && section ? (
           <Overview section={section} />
         ) : (
           <div className="contentBody">
-            {model.group && !isBoardPost && !model.program && (
+            {model.group && !isBoardPost && !isConferenceArchive && (
               <div className="contentMeta">
                 <span>{model.group}</span>
                 {model.date && (
@@ -593,17 +587,7 @@ export default async function ContentPage({ params, searchParams }) {
                   <p>{answer}</p>
                 </details>
               ))}
-            {model.program && (
-              <section className="conferenceProgram" aria-labelledby="conference-program-title">
-                <h2 id="conference-program-title">학술대회 프로그램</h2>
-                <img src={model.program.image} width={model.program.width} height={model.program.height}
-                  alt={model.title + " 공식 프로그램"} />
-                <div className="contentActions">
-                  <Link href="/education/calendar">학술대회 목록</Link>
-                  <a href={model.program.image} download>프로그램 이미지 다운로드</a>
-                </div>
-              </section>
-            )}
+            {isConferenceArchive && <ConferenceArchive model={model} />}
             {(model.view || model.path === "/search") && (
               <Listing
                 model={

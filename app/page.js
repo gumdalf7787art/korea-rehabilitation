@@ -63,8 +63,8 @@ function recentNews(posts, events, legacyGroups) {
         category: row.path.startsWith("/insurance/") ? "insurance"
           : row.path.startsWith("/education/") ? "events"
           : row.path.startsWith("/news/gallery/") ? "gallery" : "notices",
-        date: row.date || "",
-        image: row.cover || row.links?.find((link) => link.href.startsWith("/media/"))?.href,
+        date: row.date || row.postedDate || "",
+        image: row.cover || row.thumbnail || row.links?.find((link) => link.href.startsWith("/media/"))?.href,
       })),
   ];
   const countByCategory = {};
@@ -88,7 +88,7 @@ const previousMenus = {
   "3/25": "/support/consultation",
   "4/18": "/education/calendar",
   "4/19": "/member",
-  "4/20": "/education/archive",
+  "4/20": "/education/calendar",
 };
 export default async function Home({ searchParams }) {
   const query = await searchParams;
@@ -113,12 +113,12 @@ export default async function Home({ searchParams }) {
       permanentRedirect(previousMenus[query.c]);
     }
   }
-  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, legacyEvents, headlines] = await Promise.all([
-    readHome(), getChannelVideos(), listLegacyBoard("notices"), listLegacyBoard("insurance"), listLegacyBoard("archive"),
+  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, headlines] = await Promise.all([
+    readHome(), getChannelVideos(), listLegacyBoard("notices"), listLegacyBoard("insurance"),
     getMedicalNews(),
   ]);
   const newsItems = recentNews(posts, events, [
-    ["notices", legacyNotices], ["insurance", legacyInsurance], ["events", legacyEvents],
+    ["notices", legacyNotices], ["insurance", legacyInsurance],
   ]);
   const isOpen =
     event &&

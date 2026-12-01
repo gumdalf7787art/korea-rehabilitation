@@ -26,10 +26,13 @@
 .conferenceCard:focus-within, .conferenceCard:hover { border-color: #8faacc; }
 .conferenceCardCover {
   position: relative;
+  display: grid;
+  place-items: center;
   aspect-ratio: 4 / 3;
   background: var(--surface);
 }
 .conferenceCardCover img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 40%; }
+.conferenceCardPlaceholder { color: #6681a4; }
 .conferenceCardStatus {
   position: absolute;
   top: 12px;
@@ -47,6 +50,8 @@
 .conferenceCardAction { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: auto; color: var(--accent); font-size: 13px; font-weight: 650; }
 .conferenceProgram { margin-top: 34px; }
 .conferenceProgram img { display: block; width: min(100%, 860px); height: auto; margin-inline: auto; }
+.conferenceArchiveBody img { width: auto; max-width: min(100%, 860px); }
+.conferenceArchiveBody table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .conferenceCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

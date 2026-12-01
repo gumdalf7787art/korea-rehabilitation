@@ -44,7 +44,7 @@ export default function Header({ account, sectionLinks }) {
   const area = path.split("/")[1];
   const parentPath = path.startsWith("/news/post/") ? "/news/notices" :
     path.startsWith("/insurance/post/") ? "/insurance/notices" :
-    path.startsWith("/education/event/") ? "/education/calendar" : path;
+    /^\/education\/(archive|event)\//.test(path) || path.startsWith("/member/events/") ? "/education/calendar" : path;
   const activeGroup = menus.find(([, links]) => links.some(([url]) => parentPath === url || parentPath.startsWith(url + "/")));
   const sectionSiblings = activeGroup?.[1] || sectionLinks[area] ||
     (area === "member" ? [["/member","마이페이지"],["/member/documents","자료실"],["/member/consult","상담·문의"]] : []);

@@ -1,27 +1,31 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { ArrowUpRight, CalendarDays, FileText } from "lucide-react";
 import { archiveEvents } from "../lib/content";
 
-const conferences = archiveEvents.filter(({ program }) => program)
-  .sort((a, b) => b.date.localeCompare(a.date))
-  .slice(0, 4);
+const conferences = [...archiveEvents].sort((a, b) =>
+  (b.date || b.postedDate).localeCompare(a.date || a.postedDate));
 
 export default function ConferenceCards() {
   return (
     <ul className="conferenceCards" aria-label="학술대회 목록">
-      {conferences.map(({ path, title, date, program }) => (
+      {conferences.map(({ path, title, date, postedDate, thumbnail, program, archiveBody }) => (
         <li className="conferenceCard" key={path}>
           <Link href={path}>
             <div className="conferenceCardCover">
-              <img src={program.thumbnail} alt="" width="640" height="480" />
+              {thumbnail ? <img src={thumbnail} alt="" loading="lazy" width="640" height="480" />
+                : <FileText className="conferenceCardPlaceholder" size={48} strokeWidth={1.25} aria-hidden="true" />}
               <span className="conferenceCardStatus">마감</span>
             </div>
             <div className="conferenceCardDetails">
               <h2>{title}</h2>
               <p><CalendarDays size={15} aria-hidden="true" />
-                <time dateTime={date}>{date.replaceAll("-", ".")}</time>
+                {!date && "게시 "}
+                <time dateTime={date || postedDate}>{(date || postedDate).replaceAll("-", ".")}</time>
               </p>
-              <span className="conferenceCardAction">프로그램 보기 <ArrowUpRight size={15} aria-hidden="true" /></span>
+              <span className="conferenceCardAction">
+                {program ? "프로그램 보기" : archiveBody ? "자료 보기" : "행사 보기"}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </span>
             </div>
           </Link>
         </li>
