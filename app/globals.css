@@ -1118,7 +1118,7 @@ html { scrollbar-gutter: stable; }
   gap: 24px;
   padding: clamp(24px, 3.3vw, 46px);
   color: #f4fbfc;
-  background: radial-gradient(circle at 100% 110%, #145365, transparent 55%), #102932;
+  background: #101d35;
 }
 .homeNewsIntro h2 {
   margin: 0;
@@ -1145,17 +1145,18 @@ html { scrollbar-gutter: stable; }
   font-size: 13px;
 }
 .homeNewsFilters button[aria-pressed="true"] {
-  border-color: var(--brand-light);
-  background: var(--brand-light);
-  color: #092632;
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #101d35;
   font-weight: 700;
 }
 .homeNewsActions a { flex: 1; font-weight: 650; }
+.homeNewsActions a svg { color: var(--brand); }
 .homeNewsActions button, .homeNewsArrows button { width: 38px; padding: 0; }
 .homeNewsActions a:hover, .homeNewsActions button:hover { background: #ffffff1c; }
 .homeNewsDeck { min-width: 0; padding-block: 18px 22px; }
 .homeNewsArrows { justify-content: flex-end; padding-inline: 20px; margin-bottom: 8px; }
-.homeNewsArrows button { color: var(--brand-deep); background: white; border-color: var(--line); }
+.homeNewsArrows button { color: var(--brand); background: white; border-color: var(--line); }
 .homeNewsArrows button:hover { background: var(--brand-tint); }
 .homeNewsRail {
   display: grid;
