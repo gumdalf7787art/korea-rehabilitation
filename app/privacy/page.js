@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signupDataNotice } from "../../lib/member-consent";
+import { signupDataNotice, signupNotificationNotice, signupProfileNotice } from "../../lib/member-consent";
 export const metadata = {
   title: "개인정보 처리 안내",
   alternates: { canonical: "/privacy" },
@@ -16,6 +16,9 @@ export default function Privacy() {
             <div key={label}><dt><strong>{label}</strong></dt><dd>{text}</dd></div>
           ))}
         </dl>
+        <h3>선택 정보 및 수신 동의</h3>
+        <p>{signupProfileNotice}</p>
+        <p>{signupNotificationNotice}</p>
         <p>비밀번호는 해시로 보관하며 로그인 세션을 유지하기 위해 쿠키를 사용합니다.</p>
         <p>
           학술행사 신청과 연회비 납부 확인 내역은 본인과 사무국이 확인합니다.

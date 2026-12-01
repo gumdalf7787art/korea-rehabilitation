@@ -70,7 +70,7 @@ export default async function Event({ params, searchParams }) {
             {dateKR(event.opens_at)} ~ {dateKR(event.closes_at)}
           </dd>
           <dt>등록 대상</dt>
-          <dd>{event.members_only ? "승인된 정회원" : "가입 회원"}</dd>
+          <dd>{event.members_only ? "정회원" : "가입 회원"}</dd>
           <dt>등록비</dt>
           <dd>{event.fee ? money(event.fee) : "무료"}</dd>
           <dt>잔여 좌석</dt>
@@ -104,7 +104,7 @@ export default async function Event({ params, searchParams }) {
           member ? (
             event.members_only && !qualified(member) ? (
               <p>
-                정회원 승인 후 신청할 수 있습니다.{" "}
+                정회원 전용 행사입니다.{" "}
                 <Link href="/member">회원 상태 확인</Link>
               </p>
             ) : (

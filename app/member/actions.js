@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signupConsentVersion } from "../../lib/member-consent";
+import { signupConsentVersion, signupMemberTypes } from "../../lib/member-consent";
 import {
   allowedAttempt,
   checkPassword,
@@ -25,15 +25,30 @@ export async function join(form) {
     withNote("/member/join", "consentChanged");
   const name = fields(form, "name"),
     email = fields(form, "email").toLowerCase(),
+    nickname = fields(form, "nickname"),
+    memberType = fields(form, "membership_type"),
     organization = fields(form, "organization"),
-    license = fields(form, "license");
+    hospitalAddress = fields(form, "hospital_address"),
+    medicalSchool = fields(form, "medical_school"),
+    trainingHospital = fields(form, "training_hospital");
+  const isPhysician = memberType !== "general";
+  const license = isPhysician ? fields(form, "license") : "";
+  const specialist = isPhysician ? fields(form, "specialist_number") : "";
+  const emailOptIn = form.get("email_opt_in") === "agree";
+  const smsOptIn = form.get("sms_opt_in") === "agree";
+  const phone = smsOptIn ? fields(form, "mobile_phone").replace(/[ -]/g, "") : "";
+  const profileOptIn = form.get("profile_consent") === "agree";
   const password = String(form.get("password") ?? "");
   if (
     !name ||
     name.length > 50 ||
-    !organization ||
+    !nickname ||
+    nickname.length > 30 ||
+    !Object.hasOwn(signupMemberTypes, memberType) ||
     organization.length > 120 ||
-    !/^\d{1,10}$/.test(license) ||
+    hospitalAddress.length > 240 ||
+    medicalSchool.length > 120 ||
+    trainingHospital.length > 120 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     email.length > 254 ||
     password.length < 10 ||
@@ -44,25 +59,47 @@ export async function join(form) {
     withNote("/member/join", "invalid");
   if (password !== form.get("password_confirmation"))
     withNote("/member/join", "passwordMismatch");
+  if ((isPhysician && !/^\d{1,10}$/.test(license)) ||
+    ((memberType === "regular" || specialist) && !/^\d{1,20}$/.test(specialist)))
+    withNote("/member/join", "licenseRequired");
+  if (smsOptIn && !/^01[016789]\d{7,8}$/.test(phone))
+    withNote("/member/join", "smsPhoneRequired");
+  if ((organization || hospitalAddress || medicalSchool || trainingHospital) && !profileOptIn)
+    withNote("/member/join", "profileConsentRequired");
   const { DB } = await portalEnv();
   const ip = (await headers()).get("cf-connecting-ip") || "local";
   if (!(await allowedAttempt(DB, "signup", ip, 20)))
     withNote("/member/join", "rate");
   const memberId = id(),
     now = timestamp();
+  // The legacy license column is non-null and unique, including for non-physicians.
+  const licenseKey = isPhysician ? license : `unlicensed:${memberId}`;
   const result = await DB.prepare(
-    "INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at,signup_consent_version) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+    `INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at,
+      signup_consent_version,nickname,membership_type,specialist_number,hospital_address,medical_school,
+      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at,profile_opt_in_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
   )
     .bind(
       memberId,
       email,
       name,
       organization,
-      license,
+      licenseKey,
       await hashPassword(password),
       now,
       now,
       signupConsentVersion,
+      nickname,
+      memberType,
+      specialist || null,
+      hospitalAddress || null,
+      medicalSchool || null,
+      trainingHospital || null,
+      phone || null,
+      emailOptIn ? now : null,
+      smsOptIn ? now : null,
+      profileOptIn ? now : null,
     )
     .run();
   if (!result.meta.changes) withNote("/member/join", "duplicate");

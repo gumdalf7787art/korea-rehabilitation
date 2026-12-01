@@ -11,7 +11,7 @@ import {
 } from "../../lib/portal";
 const back = (tab) => "/admin?tab=" + tab;
 const finish = (tab, ok) => withNote(back(tab), ok ? "saved" : "unavailable");
-export async function approveMember(form) {
+export async function confirmMemberDues(form) {
   const staff = await requireStaff(),
     { DB } = await portalEnv(),
     member = fields(form, "member"),
@@ -33,7 +33,7 @@ export async function approveMember(form) {
       "INSERT INTO dues(id,member_id,year,amount,paid_at,confirmed_by) SELECT ?,id,?,?,?,? FROM members WHERE id=? ON CONFLICT(member_id,year) DO NOTHING",
     ).bind(id(), year, amount, now, staff.id, member),
     DB.prepare(
-      "UPDATE members SET approved_at=COALESCE(approved_at,?) WHERE id=? AND EXISTS(SELECT 1 FROM dues WHERE member_id=? AND year=?)",
+      "UPDATE members SET approved_at=COALESCE(approved_at,?) WHERE id=? AND (membership_type IS NULL OR membership_type='regular') AND EXISTS(SELECT 1 FROM dues WHERE member_id=? AND year=?)",
     ).bind(now, member, member, year),
   ]);
   finish("members", payment.meta.changes);

@@ -40,6 +40,11 @@
 .joinFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.joinFields + .joinFields { margin-top: 16px; }
+.joinFullField { grid-column: 1 / -1; }
+.joinSection h2 small { color: var(--muted); font-size: 13px; font-weight: 550; }
+.joinChoice { margin: 12px 0; }
+.joinSection input:disabled { background: var(--surface); }
 .joinHelp {
   margin-top: 8px;
   font-size: 13px;

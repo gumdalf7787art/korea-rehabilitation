@@ -9,6 +9,7 @@ import {
 } from "../../lib/portal";
 import { logout } from "./actions";
 import { Empty, Frame, Note, statusName } from "./ui";
+import { signupMemberTypes } from "../../lib/member-consent";
 export const metadata = { title: "마이페이지" };
 export default async function MyPage({ searchParams }) {
   const m = await requireMember(),
@@ -31,17 +32,19 @@ export default async function MyPage({ searchParams }) {
   return (
     <Frame
       title={m.name + " 회원님"}
-      description={m.organization + " · " + m.email}
+      description={[m.organization, m.email].filter(Boolean).join(" · ")}
     >
       <Note code={(await searchParams).note} />
       <div className="pair">
         <section className="box">
-          <h2>회원 자격</h2>
-          <span className="pill">{qualified(m) ? "정회원" : "승인 대기"}</span>
+          <h2>회원 정보</h2>
+          <span className="pill">가입 완료</span>
+          {m.nickname && <p>닉네임 {m.nickname}</p>}
+          {m.membership_type && <p>회원 분류 {signupMemberTypes[m.membership_type]}</p>}
           <p>
             {qualified(m)
               ? "정회원 교육 자료와 법률상담을 이용할 수 있습니다."
-              : "사무국이 면허 정보와 입금을 확인하면 정회원으로 승인됩니다."}
+              : "정회원 전용 혜택과 연회비는 사무국에서 안내받을 수 있습니다."}
           </p>
           <div className="actions">
             <Link href="/member/consult">사무국에 문의</Link>

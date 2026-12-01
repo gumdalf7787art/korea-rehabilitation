@@ -43,7 +43,7 @@ export default async function Consult({ searchParams, board }) {
         </Field>}
         {!board && !qualified(m) && (
           <p className="muted">
-            무료 법률상담은 정회원 승인 후 이용할 수 있습니다.
+            무료 법률상담은 정회원 전용입니다.
           </p>
         )}
         <Field title="제목" name="subject" required maxLength={120} />

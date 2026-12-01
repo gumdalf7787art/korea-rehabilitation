@@ -24,7 +24,7 @@ export default async function Documents({ searchParams }) {
   return (
     <Frame
       title="자료실"
-      description="강의명, 연자, 주제로 검색하세요. 승인된 정회원으로 로그인하면 회원 자료도 열 수 있습니다."
+      description="강의명, 연자, 주제로 검색하세요. 정회원으로 로그인하면 회원 자료도 열 수 있습니다."
     >
       {!member && (
         <Link href="/member/login?next=/member/documents">회원 로그인</Link>

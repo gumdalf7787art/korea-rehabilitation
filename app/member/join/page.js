@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
 import { currentMember } from "../../../lib/portal";
-import { signupConsentVersion, signupDataNotice, signupTerms } from "../../../lib/member-consent";
+import { signupConsentVersion, signupDataNotice, signupMemberTypes, signupNotificationNotice, signupProfileNotice, signupTerms } from "../../../lib/member-consent";
 import { join } from "../actions";
 import { Field, Note } from "../ui";
 import JoinForm from "./join-form";
@@ -37,7 +37,7 @@ export default async function Join({ searchParams }) {
     <main className="portal joinPage">
       <header className="joinTitle">
         <h1>회원가입</h1>
-        <p>대한재활의학과의사회 회원 서비스를 이용하려면 가입을 신청해 주세요.</p>
+        <p>대한재활의학과의사회 홈페이지에 가입하면 바로 회원 서비스를 이용할 수 있습니다.</p>
       </header>
       <Note code={note} />
       <div className="joinLayout">
@@ -47,18 +47,55 @@ export default async function Join({ searchParams }) {
             <h2 id="join-account">계정 정보</h2>
             <div className="joinFields">
               <Field title="이름" name="name" required maxLength={50} autoComplete="name" />
+              <Field title="닉네임" name="nickname" required maxLength={30} autoComplete="nickname" />
               <Field title="로그인 이메일" name="email" type="email" required maxLength={254} autoComplete="email" />
+            </div>
+            <div className="joinFields">
               <Field title="비밀번호 (10자 이상)" name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
               <Field title="비밀번호 확인" name="password_confirmation" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
             </div>
           </section>
           <section className="joinSection" aria-labelledby="join-membership">
-            <h2 id="join-membership">회원 자격 확인</h2>
+            <h2 id="join-membership">회원 분류 및 면허</h2>
             <div className="joinFields">
-              <Field title="소속 의료기관" name="organization" required maxLength={120} autoComplete="organization" />
-              <Field title="의사면허번호" name="license" required pattern="[0-9]{1,10}" maxLength={10} inputMode="numeric" aria-describedby="join-license-help" />
+              <label className="field joinFullField">
+                회원 분류 (필수)
+                <select name="membership_type" required defaultValue="" aria-describedby="join-license-help">
+                  <option value="" disabled>회원 분류를 선택해 주세요</option>
+                  {Object.entries(signupMemberTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <Field title="의사면허번호" name="license" pattern="[0-9]{1,10}" maxLength={10} inputMode="numeric" aria-describedby="join-license-help" />
+              <Field title="전문의 번호" name="specialist_number" pattern="[0-9]{1,20}" maxLength={20} inputMode="numeric" aria-describedby="join-license-help" />
             </div>
-            <p className="joinHelp" id="join-license-help">의사면허번호는 숫자만 입력해 주세요.</p>
+            <p className="joinHelp" id="join-license-help">정회원과 준회원은 의사면허번호, 정회원은 전문의 번호도 입력해 주세요. 번호는 숫자만 입력합니다.</p>
+          </section>
+          <section className="joinSection" aria-labelledby="join-affiliation">
+            <h2 id="join-affiliation">병원 및 수련 정보 <small>(선택)</small></h2>
+            <p className="joinHelp" id="join-profile-help">{signupProfileNotice}</p>
+            <label className="joinCheck joinChoice">
+              <input name="profile_consent" value="agree" type="checkbox" aria-describedby="join-profile-help" />
+              <span>병원 및 수련 정보 수집·이용에 동의합니다.</span>
+            </label>
+            <div className="joinFields">
+              <Field title="병원명" name="organization" maxLength={120} autoComplete="organization" />
+              <Field title="병원 주소" name="hospital_address" maxLength={240} autoComplete="work street-address" />
+              <Field title="출신학교" name="medical_school" maxLength={120} />
+              <Field title="수련병원" name="training_hospital" maxLength={120} />
+            </div>
+          </section>
+          <section className="joinSection" aria-labelledby="join-notifications">
+            <h2 id="join-notifications">소식 받기 <small>(선택)</small></h2>
+            <p className="joinHelp" id="join-notification-help">{signupNotificationNotice}</p>
+            <label className="joinCheck joinChoice">
+              <input name="email_opt_in" value="agree" type="checkbox" aria-describedby="join-notification-help" />
+              <span>이메일 안내를 받겠습니다.</span>
+            </label>
+            <label className="joinCheck joinChoice">
+              <input name="sms_opt_in" value="agree" type="checkbox" aria-describedby="join-notification-help" />
+              <span>SMS 안내를 받겠습니다.</span>
+            </label>
+            <Field title="휴대폰 번호 (SMS 수신 시 입력)" name="mobile_phone" type="tel" maxLength={20} autoComplete="tel-national" placeholder="010-1234-5678" />
           </section>
           <section className="joinSection" aria-labelledby="join-consents">
             <h2 id="join-consents">약관 및 개인정보</h2>
@@ -79,13 +116,13 @@ export default async function Join({ searchParams }) {
           </section>
           <div className="joinActions">
             <p>이미 계정이 있으신가요? <Link href="/member/login">로그인</Link></p>
-            <button type="submit">가입 신청</button>
+            <button type="submit">가입하기</button>
           </div>
         </JoinForm>
         <aside className="joinGuide" aria-labelledby="join-guide">
           <ShieldCheck size={30} aria-hidden="true" />
-          <h2 id="join-guide">가입 신청 후 안내</h2>
-          <p>신청을 완료하면 마이페이지에서 승인 상태를 확인할 수 있습니다. 사무국은 면허 정보와 연회비 납부 내역을 확인한 뒤 정회원으로 승인합니다.</p>
+          <h2 id="join-guide">가입 후 이용 안내</h2>
+          <p>가입 즉시 로그인되며 마이페이지에서 학술대회 등록과 연회비 내역을 확인할 수 있습니다.</p>
           <div className="joinGuideContact">
             <CircleHelp size={18} aria-hidden="true" />
             <div><strong>가입·계정 문의</strong><a href="tel:15994897">사무국 1599-4897</a></div>

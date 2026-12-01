@@ -1,0 +1,10 @@
+ALTER TABLE members ADD COLUMN nickname TEXT;
+ALTER TABLE members ADD COLUMN membership_type TEXT CHECK (membership_type IN ('regular', 'associate', 'general'));
+ALTER TABLE members ADD COLUMN specialist_number TEXT;
+ALTER TABLE members ADD COLUMN hospital_address TEXT;
+ALTER TABLE members ADD COLUMN medical_school TEXT;
+ALTER TABLE members ADD COLUMN training_hospital TEXT;
+ALTER TABLE members ADD COLUMN mobile_phone TEXT;
+ALTER TABLE members ADD COLUMN email_opt_in_at TEXT;
+ALTER TABLE members ADD COLUMN sms_opt_in_at TEXT;
+ALTER TABLE members ADD COLUMN profile_opt_in_at TEXT;

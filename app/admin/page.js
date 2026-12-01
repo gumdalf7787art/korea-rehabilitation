@@ -8,7 +8,8 @@ import {
   timestamp,
 } from "../../lib/portal";
 import { Empty, Field, Frame, Note, statusName } from "../member/ui";
-import { approveMember, confirmRegistration, respond, upload } from "./actions";
+import { confirmMemberDues, confirmRegistration, respond, upload } from "./actions";
+import { signupMemberTypes } from "../../lib/member-consent";
 import EventForm from "./event-form";
 const tabs = {
   members: "회원·연회비",
@@ -31,22 +32,21 @@ function Pager({ page, more, tab, query }) {
 async function Members({ db, off, query }) {
   const list = await db
     .prepare(
-      "SELECT id,name,email,organization,license_number,approved_at,created_at FROM members WHERE instr(lower(name||' '||email||' '||organization),lower(?))>0 ORDER BY (approved_at IS NULL) DESC,created_at DESC LIMIT ? OFFSET ?",
+      "SELECT id,name,email,organization,nickname,membership_type,CASE WHEN membership_type='general' THEN NULL ELSE license_number END AS license_number FROM members WHERE instr(lower(name||' '||email||' '||organization),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
     )
     .bind(query, per + 1, off)
     .all();
   return (
     <>
       <section className="box">
-        <h2>가입 신청·연회비 확인</h2>
+        <h2>가입 회원·연회비 확인</h2>
         <form>
           <input type="hidden" name="tab" value="members" />
           <Field title="회원 이름·소속·이메일" name="q" defaultValue={query} />
           <button>회원 검색</button>
         </form>
         <p className="muted">
-          면허 정보와 실제 입금 내역을 대조한 후 정회원 승인을 처리하세요. 같은
-          연도의 납부 기록은 한 번만 생성됩니다.
+          회원 정보와 입금 내역을 대조해 연회비를 기록하세요. 같은 연도의 납부 기록은 한 번만 생성됩니다.
         </p>
         {list.results.length ? (
           <ul className="rows">
@@ -54,13 +54,12 @@ async function Members({ db, off, query }) {
               <li key={m.id}>
                 <details>
                   <summary>
-                    {m.name} · {m.organization} ·{" "}
-                    {m.approved_at ? "승인됨" : "승인 대기"}
+                    {[m.name, m.organization, signupMemberTypes[m.membership_type]].filter(Boolean).join(" · ")}
                   </summary>
                   <p>
-                    {m.email} · 면허 {m.license_number}
+                    {[m.email, m.nickname && "닉네임 " + m.nickname, m.license_number && "면허 " + m.license_number].filter(Boolean).join(" · ")}
                   </p>
-                  <form action={approveMember} className="stack">
+                  <form action={confirmMemberDues} className="stack">
                     <input type="hidden" name="member" value={m.id} />
                     <Field
                       title="납부 연도"
@@ -79,7 +78,7 @@ async function Members({ db, off, query }) {
                       max={99999999}
                       required
                     />
-                    <button>납부 확인 및 정회원 승인</button>
+                    <button>연회비 납부 확인</button>
                   </form>
                 </details>
               </li>
