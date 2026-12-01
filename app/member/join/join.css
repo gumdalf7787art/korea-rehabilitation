@@ -1,5 +1,5 @@
 .portal.joinPage {
-  max-width: 1120px;
+  max-width: 800px;
   padding-top: clamp(30px, 5vw, 68px);
 }
 .joinTitle {
@@ -11,12 +11,6 @@
 .joinTitle p, .joinHelp {
   margin: 0;
   color: var(--muted);
-}
-.joinLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(225px, 29%);
-  gap: clamp(18px, 3vw, 36px);
-  align-items: start;
 }
 .joinForm {
   min-width: 0;
@@ -30,7 +24,7 @@
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
-.joinSection h2, .joinGuide h2 {
+.joinSection h2 {
   font-size: 20px;
 }
 .joinFields, .joinConsents {
@@ -40,10 +34,10 @@
 .joinFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.joinFields + .joinFields { margin-top: 16px; }
 .joinSection h2 small { color: var(--muted); font-size: 13px; font-weight: 550; }
-.joinChoice { margin: 12px 0; }
-.joinSection input:disabled { background: var(--surface); }
+.joinRequired { color: #bb303a; font-weight: 750; }
+.joinQualifier { color: #a52a34; font-size: 12px; font-weight: 600; margin-inline-start: 4px; }
+.joinChoices { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
 .joinHelp {
   margin-top: 8px;
   font-size: 13px;
@@ -97,7 +91,6 @@
   cursor: pointer;
 }
 .joinCheck input { accent-color: var(--accent); flex: none; margin: 2px 0 0; }
-.joinCheck b { color: var(--accent); }
 .joinActions {
   display: flex;
   align-items: center;
@@ -109,30 +102,6 @@
 .joinActions p { margin: 0; font-size: 14px; color: var(--muted); }
 .joinActions a { text-decoration: underline; }
 .joinActions button { min-width: 148px; }
-.joinGuide {
-  border-radius: 18px;
-  padding: clamp(20px, 3vw, 31px);
-  color: #fff;
-  background: linear-gradient(145deg, #092635, #13556a);
-}
-.joinGuide > svg { color: #8fe1ef; margin-bottom: 10px; }
-.joinGuide h2 { margin-bottom: 10px; }
-.joinGuide p { margin: 0; line-height: 1.65; color: #e3f2f5; font-size: 15px; }
-.joinGuideContact {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  border-top: 1px solid #ffffff45;
-  margin-top: 22px;
-  padding-top: 18px;
-  font-size: 14px;
-}
-.joinGuideContact a { display: block; color: #fff; margin-top: 3px; text-decoration: underline; }
-.joinGuideContact :focus-visible { outline-color: white; }
-
-@media (max-width: 850px) {
-  .joinLayout { grid-template-columns: 1fr; }
-}
 @media (max-width: 560px) {
   .joinFields { grid-template-columns: 1fr; }
   .joinActions button { width: 100%; }

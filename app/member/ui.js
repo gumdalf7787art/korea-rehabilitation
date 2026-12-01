@@ -22,7 +22,6 @@ const notes = {
   licenseRequired: "회원 분류에 맞는 면허번호를 숫자로 입력해 주세요.",
   memberTypeRequired: "의사면허번호를 입력한 경우 정회원 또는 준회원을 선택해 주세요.",
   phoneRequired: "올바른 휴대폰 번호를 입력해 주세요.",
-  profileConsentRequired: "병원 및 수련 정보를 제출하려면 해당 정보 수집·이용에 동의해 주세요.",
   credentials: "이메일 또는 비밀번호를 확인해 주세요.",
   rate: "요청이 많습니다. 15분 후 다시 시도해 주세요.",
   duplicate:

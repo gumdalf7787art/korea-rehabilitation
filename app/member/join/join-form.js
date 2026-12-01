@@ -9,13 +9,8 @@ function validatePassword(form) {
   return confirmation;
 }
 
-const profileFields = ["organization", "hospital_address", "medical_school", "training_hospital"];
-
 function updateConditionalFields(form, changed) {
-  const {
-    membership_type: type, license, specialist_number: specialist,
-    profile_consent: profileConsent,
-  } = form.elements;
+  const { membership_type: type, license, specialist_number: specialist } = form.elements;
   const hasLicense = Boolean(license.value.trim());
   if (!hasLicense && (changed === "license" || changed === "submit")) type.value = "general";
   if (hasLicense && changed === "license" && type.value === "general") type.value = "";
@@ -23,7 +18,6 @@ function updateConditionalFields(form, changed) {
     ? "의사면허번호를 입력한 경우 정회원 또는 준회원을 선택해 주세요."
     : "");
   specialist.required = hasLicense && type.value === "regular";
-  profileConsent.required = profileFields.some((name) => form.elements.namedItem(name).value.trim());
 }
 
 export default function JoinForm({ action, children }) {
@@ -32,7 +26,7 @@ export default function JoinForm({ action, children }) {
       onInput={(event) => {
         if (["password", "password_confirmation"].includes(event.target.name))
           validatePassword(event.currentTarget);
-        if (["membership_type", "license", ...profileFields].includes(event.target.name))
+        if (["membership_type", "license"].includes(event.target.name))
           updateConditionalFields(event.currentTarget, event.target.name);
       }}
       onSubmit={(event) => {

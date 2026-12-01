@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signupConsentVersion, signupMemberTypes } from "../../lib/member-consent";
+import { signupConsentVersion, signupMemberTypes, signupMinPasswordLength } from "../../lib/member-consent";
 import {
   allowedAttempt,
   checkPassword,
@@ -34,11 +34,9 @@ export async function join(form) {
   const memberType = license ? fields(form, "membership_type") : "general";
   const isPhysician = Boolean(license);
   const specialist = isPhysician ? fields(form, "specialist_number") : "";
-  const notificationConsent = form.get("notification_consent") === "agree";
-  const emailOptIn = notificationConsent && form.get("email_opt_in") === "agree";
-  const smsOptIn = notificationConsent && form.get("sms_opt_in") === "agree";
+  const emailOptIn = form.get("email_opt_in") === "agree";
+  const smsOptIn = form.get("sms_opt_in") === "agree";
   const phone = fields(form, "mobile_phone").replace(/[ -]/g, "");
-  const profileOptIn = form.get("profile_consent") === "agree";
   const password = String(form.get("password") ?? "");
   if (
     !name ||
@@ -51,7 +49,7 @@ export async function join(form) {
     trainingHospital.length > 120 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     email.length > 254 ||
-    password.length < 10 ||
+    password.length < signupMinPasswordLength ||
     password.length > 128 ||
     form.get("terms_consent") !== "agree" ||
     form.get("privacy_consent") !== "agree"
@@ -66,8 +64,6 @@ export async function join(form) {
     withNote("/member/join", "licenseRequired");
   if (!/^01[016789]\d{7,8}$/.test(phone))
     withNote("/member/join", "phoneRequired");
-  if ((organization || hospitalAddress || medicalSchool || trainingHospital) && !profileOptIn)
-    withNote("/member/join", "profileConsentRequired");
   const { DB } = await portalEnv();
   const ip = (await headers()).get("cf-connecting-ip") || "local";
   if (!(await allowedAttempt(DB, "signup", ip, 20)))
@@ -79,8 +75,8 @@ export async function join(form) {
   const result = await DB.prepare(
     `INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at,
       signup_consent_version,nickname,membership_type,specialist_number,hospital_address,medical_school,
-      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at,profile_opt_in_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
+      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
   )
     .bind(
       memberId,
@@ -101,7 +97,6 @@ export async function join(form) {
       phone,
       emailOptIn ? now : null,
       smsOptIn ? now : null,
-      profileOptIn ? now : null,
     )
     .run();
   if (!result.meta.changes) withNote("/member/join", "duplicate");
