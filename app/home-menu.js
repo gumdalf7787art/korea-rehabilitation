@@ -2,17 +2,39 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 const cards = [
-  { title: "의사회 소개", href: "/about", image: "/media/association-group.webp" },
-  { title: "공지사항", href: "/news/notices", scene: "notices" },
-  { title: "학술대회", href: "/education/calendar", image: "/media/conference-2024.webp" },
-  { title: "보험이슈", href: "/insurance/notices", scene: "insurance" },
-  { title: "포토 갤러리", href: "/news/gallery", image: "/media/legacy-content/c9bec870c07fb067fb.webp" },
-  { title: "강의 다시보기", href: "/education/library", image: "/media/clinical-workshop.webp" },
-  { title: "법률상담", href: "/support/consultation", scene: "legal" },
-  { title: "정회원 혜택", href: "/support/membership", scene: "membership" },
+  {
+    title: "공지사항",
+    href: "/news/notices",
+    scene: "notices",
+    description: "의사회의 주요 공지와 회원 안내를 확인하세요.",
+  },
+  {
+    title: "보험 이슈",
+    href: "/insurance/notices",
+    scene: "insurance",
+    description: "보험 고시와 심사 기준, 청구 관련 변경 사항을 확인하세요.",
+  },
+  {
+    title: "강의 다시보기",
+    href: "/education/library",
+    image: "/media/clinical-workshop.webp",
+    description: "지난 학술대회 강의 영상과 발표 자료를 찾아보세요.",
+  },
+  {
+    title: "법률상담",
+    href: "/support/consultation",
+    scene: "legal",
+    description: "진료와 개원 중 생긴 법률 문제의 상담 절차를 확인하세요.",
+  },
+  {
+    title: "정회원 혜택",
+    href: "/support/membership",
+    scene: "membership",
+    description: "정회원 가입과 연회비 안내, 이용할 수 있는 혜택을 확인하세요.",
+  },
 ];
 
 export default function HomeMenu() {
@@ -32,18 +54,20 @@ export default function HomeMenu() {
   return (
     <section className="homeMenuSection" aria-labelledby="homeMenuTitle">
       <h2 id="homeMenuTitle">
-        <span>주요메뉴</span>
-        바로가기
+        주요 메뉴 <span>바로가기</span>
       </h2>
       <nav ref={menu} className="homeMenu" aria-labelledby="homeMenuTitle">
-        {cards.map(({ title, href, image, scene }) => (
-          <Link key={href} href={href} className="menuCard">
+        {cards.map(({ title, href, image, scene, description }) => (
+          <Link key={href} href={href} className="menuCard" aria-label={title}>
             <span className="menuCardPhoto" data-scene={scene} aria-hidden="true">
               {image && <img src={image} alt="" loading="lazy" />}
             </span>
-            <span className="menuCardLabel">
+            <span className="menuCardContent">
               <strong>{title}</strong>
-              <ArrowRight className="cardArrow" size={17} aria-hidden="true" />
+              <span className="menuCardDescription">{description}</span>
+              <span className="menuCardAction" aria-hidden="true">
+                자세히 보기 <ArrowUpRight size={16} />
+              </span>
             </span>
           </Link>
         ))}
