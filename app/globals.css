@@ -1197,7 +1197,7 @@ html { scrollbar-gutter: stable; }
   padding: 3px 9px;
   border-radius: 5px;
   background: var(--brand);
-  color: #101d35;
+  color: #fff;
   font-size: 12px;
   font-weight: 650;
 }
