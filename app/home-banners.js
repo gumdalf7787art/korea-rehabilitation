@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 
 const dismissUntilKey = "kpa.popupDismissedUntil";
-const dismissVersionKey = "kpa.dismissedPopups";
 const oneDay = 24 * 60 * 60 * 1000;
 
 export default function HomeBanners({ banners }) {
@@ -18,28 +17,30 @@ export default function HomeBanners({ banners }) {
   useEffect(() => {
     const modal = dialog.current;
     if (!modal || !popupVersion) return;
-    try {
-      if (Number(localStorage.getItem(dismissUntilKey)) > Date.now()) return;
-    } catch {}
-    try {
-      if (sessionStorage.getItem(dismissVersionKey) === popupVersion) return;
-    } catch {}
-    if (!modal.open) modal.show();
-    return () => { if (modal.open) modal.close(); };
+    function showForVisit() {
+      try {
+        if (Number(localStorage.getItem(dismissUntilKey)) > Date.now()) {
+          if (modal.open) modal.close();
+          return;
+        }
+      } catch {}
+      if (!modal.open) modal.show();
+    }
+    function restoreVisit(event) {
+      if (event.persisted) showForVisit();
+    }
+    showForVisit();
+    window.addEventListener("pageshow", restoreVisit);
+    return () => {
+      window.removeEventListener("pageshow", restoreVisit);
+      if (modal.open) modal.close();
+    };
   }, [popupVersion]);
-
-  function dismiss() {
-    try {
-      sessionStorage.setItem(dismissVersionKey, popupVersion);
-    } catch {}
-  }
 
   function dismissForDay() {
     try {
       localStorage.setItem(dismissUntilKey, String(Date.now() + oneDay));
-    } catch {
-      dismiss();
-    }
+    } catch {}
     dialog.current?.close();
   }
 
@@ -58,11 +59,9 @@ export default function HomeBanners({ banners }) {
       )}
       {popup && (
         <dialog className="homePopupBanner" ref={dialog} aria-label="홈페이지 안내"
-          onCancel={dismiss}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
-              dismiss();
               event.currentTarget.close();
             }
           }}>
@@ -84,7 +83,7 @@ export default function HomeBanners({ banners }) {
             </div>}
             <div className="homePopupDismiss">
               <button type="button" onClick={dismissForDay}>24시간 동안 보지 않기</button>
-              <form method="dialog"><button onClick={dismiss}>닫기</button></form>
+              <form method="dialog"><button>닫기</button></form>
             </div>
           </div>
         </dialog>

@@ -3,6 +3,7 @@ import { dateKR, fields, id, portalEnv, requireStaff, timestamp, withNote } from
 import { Empty, Field } from "../member/ui";
 import { managementUrl } from "./management-url";
 import { saveSiteImage } from "./site-image";
+import BannerSchedule from "./banner-schedule";
 
 function koreaTime(value) {
   if (!value) return null;
@@ -97,10 +98,7 @@ export default async function Banners({ db, query }) {
             <BannerPreview banner={banner} />
             <label><input type="checkbox" name="removeImage" /> 기존 이미지 지우기</label>
           </>}
-          <div className="pair">
-            <Field title="노출 시작 (한국 시간, 선택)" name="start" type="datetime-local" defaultValue={formTime(banner?.starts_at)} />
-            <Field title="노출 종료 (한국 시간, 선택)" name="end" type="datetime-local" defaultValue={formTime(banner?.ends_at)} />
-          </div>
+          <BannerSchedule initialStart={formTime(banner?.starts_at)} initialEnd={formTime(banner?.ends_at)} />
           <label><input type="checkbox" name="publish" defaultChecked={Boolean(banner?.published)} /> 홈페이지에 공개</label>
           <div><button>배너 저장</button></div>
         </form>
