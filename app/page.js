@@ -4,6 +4,7 @@ import { getChannelVideos } from "../lib/channel-videos";
 import HomeMenu from "./home-menu";
 import HomeNews from "./home-news";
 import HomeHero from "./hero-carousel";
+import HomeGallery from "./home-gallery";
 import SponsorStrip from "./sponsor-strip";
 import { permanentRedirect, redirect } from "next/navigation";
 import {
@@ -201,6 +202,19 @@ export default async function Home({ searchParams }) {
               ))}
           </div>
         </section>
+        <section className="homeSection homeQa" aria-labelledby="homeQaTitle">
+          <div>
+            <h2 id="homeQaTitle">Q&amp;A 게시판</h2>
+            <p>의사회 활동과 회원 서비스에 대해 궁금한 점을 남기고 사무국 답변을 확인하세요.</p>
+          </div>
+          <Link href="/member/consult/qa">
+            Q&amp;A 게시판 바로가기 <ChevronRight size={17} aria-hidden="true" />
+          </Link>
+        </section>
+        <HomeGallery photos={galleryPosts.filter(({ cover }) => cover)
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .slice(0, 12)
+          .map(({ path, title, cover }) => ({ path, title, cover }))} />
         <ChannelTV videos={videos} />
       </div>
       <SponsorStrip />

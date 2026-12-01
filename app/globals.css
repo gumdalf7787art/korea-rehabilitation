@@ -1243,3 +1243,47 @@ html { scrollbar-gutter: stable; }
   .homeNewsIntro { gap: 15px; }
   .homeNewsRail { grid-auto-columns: 100%; }
 }
+
+.homeQa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+  padding: clamp(24px, 4vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--brand-tint);
+}
+.homeQa h2 {
+  margin: 0 0 9px;
+  color: var(--brand-deep);
+  font-size: clamp(24px, 3vw, 36px);
+}
+.homeQa p { margin: 0; color: var(--muted); }
+.homeQa > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--brand-deep);
+  color: white;
+  font-weight: 650;
+}
+.homeQa > a:hover { background: var(--accent); }
+.homeGalleryControls { padding-inline: 0; }
+.homeGalleryRail { margin-inline: 0; }
+.homeGalleryCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.homeGalleryCard:focus-visible { outline-offset: -3px; }
+.homeGalleryCard img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.homeGalleryCard span { display: block; padding: 14px 16px; font-weight: 650; }
+.homeGalleryCard:hover span { color: var(--accent); }
