@@ -1,0 +1,129 @@
+.portal.memberWorkspace {
+  width: 100%;
+  padding: 30px 0 72px;
+  --member-navy: #102e44;
+  --member-navy-deep: #0c2336;
+  --member-surface: #f2f6f8;
+}
+.memberWorkspaceGrid {
+  display: grid;
+  grid-template-columns: minmax(220px, 24%) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--member-surface);
+}
+.memberSidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: clamp(16px, 2vw, 24px);
+  background: linear-gradient(155deg, var(--member-navy), var(--member-navy-deep));
+  color: #fff;
+  min-width: 0;
+}
+.memberIdentity {
+  padding: 15px;
+  border: 1px solid #ffffff28;
+  border-radius: 12px;
+  background: #ffffff09;
+}
+.memberIdentity h2 { margin: 0 0 14px; font-size: 15px; color: #d6e5ee; letter-spacing: 0; }
+.memberIdentityName { display: flex; align-items: center; gap: 10px; }
+.memberIdentityName > div { min-width: 0; display: grid; gap: 5px; overflow-wrap: anywhere; }
+.memberIdentityName strong { font-size: 16px; }
+.memberIdentityName div span, .memberIdentity dl dt { font-size: 13px; color: #b6d0dc; }
+.memberInitial { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: #2a5365; font-weight: 700; }
+.memberIdentity dl { display: grid; gap: 8px; margin: 18px 0 0; }
+.memberIdentity dl div { display: grid; grid-template-columns: minmax(55px, auto) minmax(0, 1fr); align-items: start; gap: 8px; }
+.memberIdentity dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.memberWorkspace .memberIdentityLink { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 14px; color: #beedf4; font-size: 13px; }
+.memberIdentityLink:hover { text-decoration: underline; }
+.memberNav, .memberNavSecondary { display: grid; gap: 4px; }
+.memberNavSecondary { margin-top: 9px; padding-top: 12px; border-top: 1px solid #ffffff29; }
+.memberWorkspace .memberNavLink, .memberWorkspace .memberSignOut button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 43px;
+  padding: 8px 10px;
+  color: #dbe8f0;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 620;
+}
+.memberNavLink svg, .memberSignOut svg { flex: none; }
+.memberWorkspace .memberNavLink:hover, .memberWorkspace .memberNavLink[aria-current="page"], .memberWorkspace .memberSignOut button:hover {
+  color: #fff;
+  background: #2a5168;
+}
+.memberWorkspace .memberNavLink[aria-current="page"] { box-shadow: inset 3px 0 0 #70cfe0; }
+.memberSidebar :focus-visible { outline-color: #b9ebf5; }
+.memberSignOut { margin: auto 0 0; }
+.memberWorkspaceContent { min-width: 0; min-height: 600px; padding: clamp(16px, 2.8vw, 36px); }
+.memberWorkspaceHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 24px; }
+.memberWorkspaceHeading h1 { color: var(--member-navy); font-size: clamp(23px, 2.8vw, 34px); line-height: 1.32; margin: 0; }
+.memberWorkspaceHeading p { color: var(--muted); font-size: 14px; margin: 7px 0 0; }
+.memberWorkspace .memberCalendarLink { display: inline-flex; align-items: center; gap: 7px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--member-navy); font-size: 14px; background: #fff; }
+.memberWorkspace .memberCalendarLink:hover { border-color: var(--brand); }
+.memberSummaries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.memberWorkspace .memberSummary {
+  display: grid;
+  align-content: space-between;
+  min-height: 133px;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(13px, 1.7vw, 23px);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--member-navy);
+}
+.memberWorkspace .memberSummary:hover { border-color: var(--brand); }
+.memberWorkspace .memberSummaryPrimary { background: #13405a; border-color: #13405a; color: #fff; }
+.memberSummaryTitle, .memberSummaryDetail { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 13px; }
+.memberSummaryTitle svg, .memberSummaryDetail svg { flex: none; }
+.memberSummary strong { font-size: clamp(18px, 2.25vw, 30px); line-height: 1.18; }
+.memberSummaryDetail { color: var(--muted); }
+.memberSummaryPrimary .memberSummaryDetail { color: #cbebf3; }
+.memberPanel { margin-top: 16px; padding: clamp(15px, 2vw, 24px); border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.memberPanelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.memberPanelHead h2 { margin: 0; font-size: 18px; color: var(--member-navy); }
+.memberPanelHead a, .memberWorkspace .memberReceiptLink { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.memberHistory { padding: 0; list-style: none; margin: 0; }
+.memberHistory li { display: flex; align-items: start; justify-content: space-between; gap: 8px 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.memberHistory li:last-child { padding-bottom: 0; }
+.memberHistory li > div { min-width: 0; }
+.memberHistory p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.memberWorkspace .memberRecordTitle { color: var(--member-navy); font-weight: 650; overflow-wrap: anywhere; }
+.memberReceiptLinks { display: flex; flex-wrap: wrap; gap: 7px 13px; margin-top: 7px; font-size: 13px; }
+.memberReceiptLinks a:hover, .memberHistory a:hover { text-decoration: underline; }
+.memberStatus { flex: none; border-radius: 20px; padding: 4px 9px; color: #455a66; background: #edf1f3; font-size: 12px; }
+.memberStatus[data-status="registered"] { background: #e7f5f5; color: #086174; }
+.memberStatus[data-status="waiting"] { background: #fcf0d9; color: #79551b; }
+.memberProfile, .memberEditFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin: 0; }
+.memberProfile div { padding: 13px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.memberProfile dt { font-size: 13px; color: var(--muted); }
+.memberProfile dd { margin: 4px 0 0; color: var(--member-navy); }
+.memberProfileActions { margin-top: 14px; }
+.memberEditFields { row-gap: 16px; }
+.memberEditForm .muted { margin: 12px 0 16px; }
+
+@media (max-width: 850px) {
+  .memberWorkspaceGrid { grid-template-columns: 1fr; }
+  .memberSidebar { gap: 12px; }
+  .memberNav, .memberNavSecondary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .memberNavSecondary { grid-column: 1 / -1; }
+  .memberWorkspaceContent { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .portal.memberWorkspace { padding-top: 14px; }
+  .memberNav, .memberNavSecondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memberWorkspace .memberNavLink { gap: 6px; padding-inline: 7px; }
+  .memberSummaries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memberSummaryPrimary { grid-column: 1 / -1; }
+  .memberProfile, .memberEditFields { grid-template-columns: 1fr; }
+  .memberHistory li { flex-wrap: wrap; }
+}

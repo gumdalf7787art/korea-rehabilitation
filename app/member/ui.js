@@ -37,6 +37,7 @@ const notes = {
   approval: "정회원 전용 서비스입니다.",
   sent: "문의를 접수했습니다.",
   saved: "저장했습니다.",
+  profileUpdated: "회원 정보를 수정했습니다.",
   forbidden: "사무국 권한이 필요합니다.",
   file: "파일 형식 또는 크기, 자료 정보를 확인해 주세요.",
   missing: "대상을 찾을 수 없습니다.",
@@ -44,7 +45,7 @@ const notes = {
     "파일을 저장할 수 없습니다. 연결 상태를 확인한 후 다시 시도해 주세요.",
 };
 export function Note({ code }) {
-  return notes[code] ? (
+  return typeof code === "string" && Object.hasOwn(notes, code) ? (
     <p className="notice" role="status">
       {notes[code]}
     </p>

@@ -152,6 +152,28 @@ export async function login(form) {
   await createSession(DB, member.id);
   redirect(next);
 }
+
+export async function updateProfile(form) {
+  const member = await requireMember();
+  const path = "/member?view=edit";
+  const nickname = fields(form, "nickname");
+  const mobile = fields(form, "mobile_phone").replace(/[ -]/g, "");
+  const organization = fields(form, "organization");
+  const address = fields(form, "hospital_address");
+  const school = fields(form, "medical_school");
+  const trainingHospital = fields(form, "training_hospital");
+  if (!nickname || nickname.length > 30 || organization.length > 120 || address.length > 240 || school.length > 120 || trainingHospital.length > 120)
+    withNote(path, "invalid");
+  if (mobile && !/^01[016789]\d{7,8}$/.test(mobile)) withNote(path, "phoneRequired");
+
+  const { DB } = await portalEnv();
+  await DB.prepare(`UPDATE members SET nickname=?, mobile_phone=COALESCE(?,mobile_phone), organization=?,
+    hospital_address=?, medical_school=?, training_hospital=? WHERE id=?`)
+    .bind(nickname, mobile || null, organization, address || null, school || null, trainingHospital || null, member.id)
+    .run();
+  withNote("/member?view=profile", "profileUpdated");
+}
+
 export async function logout() {
   const jar = await cookies(),
     token = jar.get(sessionCookie)?.value;
