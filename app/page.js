@@ -1,16 +1,14 @@
 import Link from "next/link";
 import ChannelTV from "./channel-tv";
 import { getChannelVideos } from "../lib/channel-videos";
+import { getMedicalNews, medicalNewsUrl } from "../lib/medical-news";
 import HomeMenu from "./home-menu";
 import HomeNews from "./home-news";
 import HomeHero from "./hero-carousel";
 import HomeGallery from "./home-gallery";
 import SponsorStrip from "./sponsor-strip";
 import { permanentRedirect, redirect } from "next/navigation";
-import {
-  Files,
-  ChevronRight,
-} from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { articles, archiveEvents, galleryPosts } from "../lib/content";
 import { portalEnv } from "../lib/portal";
 import { listLegacyBoard } from "../lib/legacy-board-store";
@@ -115,8 +113,9 @@ export default async function Home({ searchParams }) {
       permanentRedirect(previousMenus[query.c]);
     }
   }
-  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, legacyEvents] = await Promise.all([
+  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, legacyEvents, headlines] = await Promise.all([
     readHome(), getChannelVideos(), listLegacyBoard("notices"), listLegacyBoard("insurance"), listLegacyBoard("archive"),
+    getMedicalNews(),
   ]);
   const newsItems = recentNews(posts, events, [
     ["notices", legacyNotices], ["insurance", legacyInsurance], ["events", legacyEvents],
@@ -125,25 +124,27 @@ export default async function Home({ searchParams }) {
     event &&
     event.opens_at <= new Date().toISOString() &&
     event.closes_at >= new Date().toISOString();
-  const original = articles
-    .filter(
-      (a) => a.path.startsWith("/news/") || a.path.startsWith("/insurance/"),
-    )
-    .map((a) => ({
-      href: a.path,
-      title: a.title,
-      section: a.path.split("/")[1],
-      date: a.date || "",
-    }));
-  const news = [
-    ...posts.map((p) => ({
-      href: "/" + p.section + "/post/" + p.id,
-      title: p.title,
-      section: p.section,
-      date: p.updated_at.slice(0, 10),
-    })),
-    ...original,
-  ].sort((a, b) => b.date.localeCompare(a.date));
+  const boardSections = [
+    {
+      id: "home-notices",
+      title: "공지사항",
+      href: "/news/notices",
+      entries: newsItems.filter(({ category, href }) => category === "notices" && !href.startsWith("/news/policy/")).slice(0, 6),
+    },
+    {
+      id: "home-insurance",
+      title: "보험·청구 안내",
+      href: "/insurance/notices",
+      entries: newsItems.filter(({ category }) => category === "insurance").slice(0, 6),
+    },
+    {
+      id: "home-medical-news",
+      title: "최근 의료계 뉴스",
+      href: medicalNewsUrl,
+      external: true,
+      entries: headlines,
+    },
+  ];
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -181,27 +182,39 @@ export default async function Home({ searchParams }) {
         </div>
       </div>
       <div className="homeBody">
-        <section className="homeSection">
-          <div className="sectionTitle">
-            <h2>보험·청구 안내</h2>
-            <Link href="/insurance/notices">
-              고시·심사 기준 <ChevronRight size={15} />
-            </Link>
-          </div>
-          <div className="insuranceList">
-            {news
-              .filter((n) => n.section === "insurance")
-              .slice(0, 3)
-              .map((n) => (
-                <Link href={n.href} key={n.href}>
-                  <Files size={20} />
-                  <strong>{n.title}</strong>
-                  <time>{n.date.replaceAll("-", ".")}</time>
-                  <ChevronRight size={17} />
-                </Link>
-              ))}
-          </div>
-        </section>
+        <div className="homeSection homeBoardGrid">
+          {boardSections.map(({ id, title, href, external, entries }) => (
+            <section key={id} aria-labelledby={id}>
+              <div className="sectionTitle">
+                <h2 id={id}>{title}</h2>
+                {external ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    메디칼업저버 <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <Link href={href} aria-label={`${title} 더보기`}>
+                    더보기 <ChevronRight size={15} aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+              {entries.length ? (
+                <ul className="homeBoardList">
+                  {entries.map((entry) => {
+                    const label = <><span>{entry.title}</span>{entry.date && (
+                      <time dateTime={entry.date}>{entry.date.replaceAll("-", ".")}</time>
+                    )}</>;
+                    return (
+                      <li key={entry.href}>
+                        {external ? <a href={entry.href} target="_blank" rel="noopener noreferrer">{label}</a>
+                          : <Link href={entry.href}>{label}</Link>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className="homeBoardEmpty">{external ? "뉴스를 불러오지 못했습니다." : "최근 게시글이 없습니다."}</p>}
+            </section>
+          ))}
+        </div>
         <section className="homeSection homeQa" aria-labelledby="homeQaTitle">
           <div>
             <h2 id="homeQaTitle">Q&amp;A 게시판</h2>
