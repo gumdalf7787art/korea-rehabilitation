@@ -173,9 +173,13 @@ export default async function Home({ searchParams }) {
         }
         isOpen={isOpen}
       />
-      <HomeMenu />
+      <div className="homeHighlights">
+        <HomeMenu />
+        <div className="homeBody">
+          <HomeNews items={newsItems} />
+        </div>
+      </div>
       <div className="homeBody">
-        <HomeNews items={newsItems} />
         <section className="homeSection">
           <div className="sectionTitle">
             <h2>보험·청구 안내</h2>

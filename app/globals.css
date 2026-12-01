@@ -854,9 +854,12 @@ input {
 }
 .home .sectionTitle h2 { color: var(--brand); }
 
+.homeHighlights {
+  display: flow-root;
+  background: #f8f7f3;
+}
 .homeMenuSection {
   padding: clamp(46px, 6.5vw, 94px) 0;
-  background: #f8f7f3;
   color: #101d35;
 }
 .homeMenuSection h2 {
@@ -1175,15 +1178,16 @@ html { scrollbar-gutter: stable; }
 .homeNewsArrows button { color: var(--brand); background: white; border-color: var(--line); }
 .homeNewsArrows button:hover { background: var(--brand-tint); }
 .homeNewsRail {
+  --news-gap: 14px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 36px) / 3.15);
-  gap: 14px;
-  padding: 4px 20px 12px;
+  grid-auto-columns: calc((100% - 2 * var(--news-gap)) / 3);
+  gap: var(--news-gap);
+  margin-inline: 20px;
+  padding-block: 4px 12px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 20px;
   scrollbar-width: thin;
 }
 .homeNewsCard {
@@ -1232,10 +1236,10 @@ html { scrollbar-gutter: stable; }
 .homeNewsCard time { margin-top: auto; color: var(--muted); font-size: 13px; }
 .homeNewsEmpty { padding: 16px 20px; }
 @media (max-width: 1000px) {
-  .homeNewsRail { grid-auto-columns: calc((100% - 18px) / 2.25); }
+  .homeNewsRail { grid-auto-columns: calc((100% - var(--news-gap)) / 2); }
 }
 @media (max-width: 690px) {
   .homeNews { grid-template-columns: minmax(0, 1fr); }
   .homeNewsIntro { gap: 15px; }
-  .homeNewsRail { grid-auto-columns: min(235px, 76%); }
+  .homeNewsRail { grid-auto-columns: 100%; }
 }
