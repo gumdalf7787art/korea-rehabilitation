@@ -35,7 +35,7 @@
 .memberIdentityName strong { font-size: 16px; }
 .memberIdentityName div span, .memberIdentity dl dt { font-size: 13px; color: #b6d0dc; }
 .memberInitial { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: #2a5365; font-weight: 700; }
-.memberIdentity dl { display: grid; gap: 8px; margin: 18px 0 0; }
+.memberWorkspace .memberIdentity dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 18px 0 0; }
 .memberIdentity dl div { display: grid; grid-template-columns: minmax(55px, auto) minmax(0, 1fr); align-items: start; gap: 8px; }
 .memberIdentity dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 .memberWorkspace .memberIdentityLink { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 14px; color: #beedf4; font-size: 13px; }
@@ -103,7 +103,7 @@
 .memberStatus { flex: none; border-radius: 20px; padding: 4px 9px; color: #455a66; background: #edf1f3; font-size: 12px; }
 .memberStatus[data-status="registered"] { background: #e7f5f5; color: #086174; }
 .memberStatus[data-status="waiting"] { background: #fcf0d9; color: #79551b; }
-.memberProfile, .memberEditFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin: 0; }
+.memberWorkspace .memberProfile, .memberEditFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin: 0; }
 .memberProfile div { padding: 13px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .memberProfile dt { font-size: 13px; color: var(--muted); }
 .memberProfile dd { margin: 4px 0 0; color: var(--member-navy); }
@@ -124,6 +124,6 @@
   .memberWorkspace .memberNavLink { gap: 6px; padding-inline: 7px; }
   .memberSummaries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .memberSummaryPrimary { grid-column: 1 / -1; }
-  .memberProfile, .memberEditFields { grid-template-columns: 1fr; }
+  .memberWorkspace .memberProfile, .memberEditFields { grid-template-columns: 1fr; }
   .memberHistory li { flex-wrap: wrap; }
 }
