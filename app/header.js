@@ -46,8 +46,9 @@ export default function Header({ signedIn, sectionLinks }) {
     path.startsWith("/insurance/post/") ? "/insurance/notices" :
     path.startsWith("/education/event/") ? "/education/calendar" : path;
   const activeGroup = menus.find(([, links]) => links.some(([url]) => parentPath === url || parentPath.startsWith(url + "/")));
-  const siblings = activeGroup?.[1] || sectionLinks[area] ||
+  const sectionSiblings = activeGroup?.[1] || sectionLinks[area] ||
     (area === "member" ? [["/member","마이페이지"],["/member/documents","자료실"],["/member/consult","상담·문의"]] : []);
+  const siblings = path === "/member" ? sectionSiblings.filter(([href]) => href !== "/member/documents") : sectionSiblings;
   return <>
     <header className={"siteHeader homeHeader" + (open ? " menuOpen" : "")} ref={header}
       onKeyDown={escape} onMouseLeave={() => { if (window.matchMedia("(hover: hover)").matches) setOpen(false); }}

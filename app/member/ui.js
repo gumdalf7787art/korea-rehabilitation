@@ -25,6 +25,8 @@ const notes = {
   usernameInvalid: "영문으로 시작하는 4~24자의 영문, 숫자, 밑줄을 입력해 주세요.",
   usernameTaken: "이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.",
   phoneRequired: "올바른 휴대폰 번호를 입력해 주세요.",
+  emailInvalid: "올바른 이메일 주소를 입력해 주세요.",
+  profileDuplicate: "다른 회원이 사용 중인 이메일이나 의사면허번호가 있는지 확인해 주세요.",
   credentials: "로그인 정보와 비밀번호를 확인해 주세요.",
   rate: "요청이 많습니다. 15분 후 다시 시도해 주세요.",
   duplicate:

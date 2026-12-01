@@ -15,9 +15,11 @@ export default async function Event({ params, searchParams }) {
     { DB } = await portalEnv(),
     member = await currentMember();
   const event = await DB.prepare(
-    "SELECT e.*,(SELECT COUNT(*) FROM registrations WHERE event_id=e.id AND status='registered') AS taken FROM events e WHERE id=? AND published=1",
+    `SELECT e.*,(SELECT COUNT(*) FROM registrations WHERE event_id=e.id AND status='registered') AS taken
+     FROM events e WHERE id=? AND ((published=1 AND is_test=0) OR
+       (is_test=1 AND EXISTS (SELECT 1 FROM registrations WHERE event_id=e.id AND member_id=?)))`,
   )
-    .bind(id)
+    .bind(id, member?.id ?? null)
     .first();
   if (!event) notFound();
   const reg = member
@@ -29,16 +31,16 @@ export default async function Event({ params, searchParams }) {
     : null;
   const now = timestamp(),
     priority = Boolean(
-      event.priority_opens_at &&
+      !event.is_test && event.priority_opens_at &&
         event.priority_opens_at <= now &&
         now < event.opens_at,
     ),
     open =
-      (event.opens_at <= now || (priority && qualified(member))) &&
+      !event.is_test && (event.opens_at <= now || (priority && qualified(member))) &&
       event.closes_at > now,
     active = reg && reg.status !== "cancelled",
     path = "/member/events/" + id;
-  const status = priority
+  const status = event.is_test ? "테스트 등록" : priority
     ? "정회원 우선등록"
     : now < event.opens_at
       ? "접수 예정"

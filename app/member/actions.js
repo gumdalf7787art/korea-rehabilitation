@@ -157,6 +157,9 @@ export async function updateProfile(form) {
   const member = await requireMember();
   const path = "/member?view=edit";
   const nickname = fields(form, "nickname");
+  const email = fields(form, "email").toLowerCase();
+  const license = fields(form, "license");
+  const specialist = fields(form, "specialist_number");
   const mobile = fields(form, "mobile_phone").replace(/[ -]/g, "");
   const organization = fields(form, "organization");
   const address = fields(form, "hospital_address");
@@ -164,13 +167,19 @@ export async function updateProfile(form) {
   const trainingHospital = fields(form, "training_hospital");
   if (!nickname || nickname.length > 30 || organization.length > 120 || address.length > 240 || school.length > 120 || trainingHospital.length > 120)
     withNote(path, "invalid");
+  if (!isSignupEmail(email)) withNote(path, "emailInvalid");
+  if (((member.membership_type !== "general" || license) && !/^\d{1,10}$/.test(license)) ||
+      ((member.profession === "rehab" || specialist) && !/^\d{1,20}$/.test(specialist)))
+    withNote(path, "licenseRequired");
   if (mobile && !/^01[016789]\d{7,8}$/.test(mobile)) withNote(path, "phoneRequired");
 
   const { DB } = await portalEnv();
-  await DB.prepare(`UPDATE members SET nickname=?, mobile_phone=COALESCE(?,mobile_phone), organization=?,
-    hospital_address=?, medical_school=?, training_hospital=? WHERE id=?`)
-    .bind(nickname, mobile || null, organization, address || null, school || null, trainingHospital || null, member.id)
+  const result = await DB.prepare(`UPDATE OR IGNORE members SET nickname=?, email=?, license_number=?, specialist_number=?,
+    mobile_phone=COALESCE(?,mobile_phone), organization=?, hospital_address=?, medical_school=?, training_hospital=? WHERE id=?`)
+    .bind(nickname, email, license || "unlicensed:" + member.id, specialist || null,
+      mobile || null, organization, address || null, school || null, trainingHospital || null, member.id)
     .run();
+  if (!result.meta.changes) withNote(path, "profileDuplicate");
   withNote("/member?view=profile", "profileUpdated");
 }
 

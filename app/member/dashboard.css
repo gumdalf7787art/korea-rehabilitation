@@ -68,7 +68,7 @@
 .memberWorkspaceHeading p { color: var(--muted); font-size: 14px; margin: 7px 0 0; }
 .memberWorkspace .memberCalendarLink { display: inline-flex; align-items: center; gap: 7px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--member-navy); font-size: 14px; background: #fff; }
 .memberWorkspace .memberCalendarLink:hover { border-color: var(--brand); }
-.memberSummaries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.memberSummaries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .memberWorkspace .memberSummary {
   display: grid;
   align-content: space-between;
@@ -110,6 +110,11 @@
 .memberProfileActions { margin-top: 14px; }
 .memberEditFields { row-gap: 16px; }
 .memberEditForm .muted { margin: 12px 0 16px; }
+.memberPostActions { margin: 0 0 14px; }
+.memberPostedList { list-style: none; margin: 0; padding: 0; }
+.memberPostedList li { border-top: 1px solid var(--line); padding: 8px 0; }
+.memberPostedList li span { color: var(--accent); font-size: 13px; margin-inline-start: 10px; }
+.memberPostedList li strong { overflow-wrap: anywhere; }
 
 @media (max-width: 850px) {
   .memberWorkspaceGrid { grid-template-columns: 1fr; }
@@ -122,8 +127,6 @@
   .portal.memberWorkspace { padding-top: 14px; }
   .memberNav, .memberNavSecondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .memberWorkspace .memberNavLink { gap: 6px; padding-inline: 7px; }
-  .memberSummaries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .memberSummaryPrimary { grid-column: 1 / -1; }
   .memberWorkspace .memberProfile, .memberEditFields { grid-template-columns: 1fr; }
   .memberHistory li { flex-wrap: wrap; }
 }

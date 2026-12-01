@@ -186,6 +186,7 @@
 .portal .receipt {
   max-width: 720px;
 }
+.receiptTest { border: 1px solid #986420; color: #735018; padding: 10px 14px; border-radius: 8px; font-weight: 650; }
 .portal section {
   scroll-margin-top: 90px;
 }

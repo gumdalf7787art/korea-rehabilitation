@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import PrintReceipt from "./print-receipt";
 import {
   portalEnv,
   requireMember,
@@ -16,7 +17,7 @@ export default async function Receipt({ params }) {
     attendance = kind === "attend";
   const row = dues
     ? await DB.prepare(
-        "SELECT amount,year,paid_at FROM dues WHERE id=? AND member_id=?",
+        "SELECT amount,year,paid_at,is_test FROM dues WHERE id=? AND member_id=?",
       )
         .bind(id, user.id)
         .first()
@@ -29,7 +30,7 @@ export default async function Receipt({ params }) {
   const title = attendance
     ? "학술행사 참가확인서"
     : dues
-      ? "연회비 납부확인서"
+      ? "연회비 납부 영수증"
       : "학술행사 등록비 납부확인서";
   return (
     <article className="portal receipt">
@@ -39,6 +40,7 @@ export default async function Receipt({ params }) {
       <h1>{title}</h1>
       <section className="box">
         <h2>대한재활의학과의사회</h2>
+        {row.is_test === 1 && <p className="receiptTest">테스트용 · 실제 납부 증빙으로 사용할 수 없습니다.</p>}
         <dl>
           <dt>성명</dt>
           <dd>{user.name}</dd>
@@ -58,12 +60,11 @@ export default async function Receipt({ params }) {
           <dd>{id}</dd>
         </dl>
         <p>
-          위 회원의 {attendance ? "학술행사 참가" : "납부 내역"}을 확인합니다.
+          {row.is_test === 1 ? "마이페이지의 영수증 출력 기능을 확인하기 위한 예시입니다."
+            : <>위 회원의 {attendance ? "학술행사 참가" : "납부 내역"}을 확인합니다.</>}
         </p>
       </section>
-      <p className="muted">
-        브라우저 인쇄 메뉴에서 인쇄하거나 PDF로 저장할 수 있습니다.
-      </p>
+      <div className="actions"><PrintReceipt /></div>
     </article>
   );
 }
