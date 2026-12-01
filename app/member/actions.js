@@ -316,7 +316,7 @@ export async function saveFile(form) {
       .run();
   } else {
     await DB.prepare(
-      "INSERT OR IGNORE INTO saved_files(member_id,file_id,saved_at) SELECT ?,id,? FROM files WHERE id=? AND (access='public' OR ?=1)",
+      "INSERT OR IGNORE INTO saved_files(member_id,file_id,saved_at) SELECT ?,id,? FROM files WHERE id=? AND hidden=0 AND (access='public' OR ?=1)",
     )
       .bind(m.id, timestamp(), fid, Number(qualified(m)))
       .run();
@@ -336,7 +336,7 @@ export async function rememberPosition(fid, seconds) {
   const m = await requireMember(),
     { DB } = await portalEnv();
   await DB.prepare(
-    `INSERT INTO watch_progress(member_id,file_id,seconds,updated_at) SELECT ?,id,?,? FROM files WHERE id=? AND mime LIKE 'video/%' AND (access='public' OR ?=1)
+    `INSERT INTO watch_progress(member_id,file_id,seconds,updated_at) SELECT ?,id,?,? FROM files WHERE id=? AND hidden=0 AND mime LIKE 'video/%' AND (access='public' OR ?=1)
     ON CONFLICT(member_id,file_id) DO UPDATE SET seconds=excluded.seconds,updated_at=excluded.updated_at`,
   )
     .bind(m.id, seconds, timestamp(), fid, Number(qualified(m)))

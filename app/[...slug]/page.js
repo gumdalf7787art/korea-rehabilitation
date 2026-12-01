@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import {
   articles,
   childPages,
-  galleryPosts,
   matchesQuery,
   publicPages,
   searchContent,
@@ -20,6 +19,7 @@ import {
   listEvents,
   listPublicFiles,
 } from "../../lib/content-store";
+import { getGalleryPost, hiddenBoardPaths, publicGallery } from "../../lib/site-management";
 
 import { siteUrl, siteName } from "../../lib/site";
 import "./content.css";
@@ -36,7 +36,9 @@ const index = new Map(
 
 async function resolvePage(slug) {
   const path = "/" + slug.join("/");
+  if (slug.length === 3 && (await hiddenBoardPaths()).has(path)) return null;
   if (index.has(path)) return index.get(path);
+  if (slug.length === 3 && path.startsWith("/news/gallery/")) return getGalleryPost(slug[2]);
   if (slug.length === 3 && slug[0] === "education" && slug[1] === "event")
     return getPublicEvent(slug[2]);
   if (
@@ -228,12 +230,15 @@ async function Listing({ model, q, page, searchType }) {
           />
         </>
       );
-    const [dbArticles, events, files] = await Promise.all([
+    const [dbArticles, events, files, gallery, hidden] = await Promise.all([
       listArticles("", q),
       listEvents(q),
       listPublicFiles("", q),
+      publicGallery(),
+      hiddenBoardPaths(),
     ]);
-    rows = [...dbArticles, ...events, ...files, ...searchContent(q)];
+    const staticResults = searchContent(q).filter(({ path }) => !path.startsWith("/news/gallery/") && !hidden.has(path));
+    rows = [...dbArticles, ...events, ...files, ...staticResults, ...filter(gallery, q)];
     const kinds = [
       [
         "education",
@@ -304,7 +309,7 @@ async function Listing({ model, q, page, searchType }) {
       </>
     );
   } else if (view === "events") {
-    return <ConferenceCards />;
+    return <ConferenceCards published={await listEvents()} />;
   } else if (["insurance", "notices", "policy"].includes(view)) {
     const section = view === "insurance" ? "insurance" : "news";
     const archive = articles.filter((r) =>
@@ -316,7 +321,8 @@ async function Listing({ model, q, page, searchType }) {
       view === "policy" ? [] : listArticles(section, q),
       view === "insurance" ? listPublicFiles("insurance", q) : [],
     ]);
-    rows = [...newArticles, ...files, ...filter(archive, q)].sort(byDate);
+    const hidden = await hiddenBoardPaths();
+    rows = [...newArticles, ...files, ...filter(archive, q).filter(({ path }) => !hidden.has(path))].sort(byDate);
   } else if (view === "lecture" || view === "form") {
     rows = await listPublicFiles(view, q);
     if (!q)
@@ -345,8 +351,8 @@ async function Listing({ model, q, page, searchType }) {
     </>
   );
 }
-function Gallery({ q, page }) {
-  const posts = filter(galleryPosts, q);
+async function Gallery({ q, page }) {
+  const posts = filter(await publicGallery(), q);
   const perPage = 12;
   const lastPage = Math.max(1, Math.ceil(posts.length / perPage));
   const current = Math.min(page, lastPage);
@@ -377,9 +383,10 @@ async function Overview({ section }) {
   const children = childPages(section.slug);
   let feature;
   if (section.slug === "news" || section.slug === "insurance") {
+    const hidden = await hiddenBoardPaths();
     const rows = [
       ...(await listArticles(section.slug)),
-      ...articles.filter((a) => a.path.startsWith("/" + section.slug + "/")),
+      ...articles.filter((a) => a.path.startsWith("/" + section.slug + "/") && !hidden.has(a.path)),
     ].sort(byDate);
     feature = {
       title: section.slug === "news" ? "최근 소식" : "보험 자료",

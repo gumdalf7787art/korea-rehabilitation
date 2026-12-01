@@ -17,7 +17,7 @@ export default async function Documents({ searchParams }) {
       .slice(0, 100),
     event = String(q.event ?? "").slice(0, 80);
   const files = await DB.prepare(
-    "SELECT id,name,description,speaker,topic,access,created_at FROM files WHERE (access='public' OR ?=1) AND (?='' OR event_id=?) AND instr(lower(name||' '||topic||' '||speaker||' '||description),lower(?))>0 ORDER BY created_at DESC",
+    "SELECT id,name,description,speaker,topic,access,created_at FROM files WHERE hidden=0 AND (access='public' OR ?=1) AND (?='' OR event_id=?) AND instr(lower(name||' '||topic||' '||speaker||' '||description),lower(?))>0 ORDER BY created_at DESC",
   )
     .bind(Number(qualified(member)), event, event, term)
     .all();

@@ -136,3 +136,12 @@
   .memberRegistrationRow > :first-child { width: 100%; }
   .memberRegistrationRow .memberRecordActions { margin-inline-start: 0; }
 }
+.memberSidebar .memberManagementLabel {
+  margin: 12px 0 2px;
+  padding-inline: 10px;
+  color: #b7cce6;
+  font-size: 13px;
+}
+
+.memberManagement .stack > button { justify-self: start; }
+.memberManagement .box form + .rows { margin-top: 16px; }

@@ -14,7 +14,7 @@ export default async function Reading({ params }) {
     m = await currentMember(),
     { DB } = await portalEnv();
   const f = await DB.prepare(
-    "SELECT id,name,description,topic,speaker,mime,created_at FROM files WHERE id=? AND (access='public' OR ?=1)",
+    "SELECT id,name,description,topic,speaker,mime,created_at FROM files WHERE id=? AND hidden=0 AND (access='public' OR ?=1)",
   )
     .bind(id, Number(qualified(m)))
     .first();

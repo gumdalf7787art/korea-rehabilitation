@@ -4,7 +4,7 @@ async function serve(request, { params }, headOnly) {
   const { id } = await params,
     { DB, FILES } = await portalEnv();
   const file = await DB.prepare(
-    "SELECT object_key,access,name,mime FROM files WHERE id=?",
+    "SELECT object_key,access,name,mime FROM files WHERE id=? AND hidden=0",
   )
     .bind(id)
     .first();

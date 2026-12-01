@@ -9,7 +9,8 @@ import {
   timestamp,
   withNote,
 } from "../../lib/portal";
-const back = (tab) => "/admin?tab=" + tab;
+import { managementUrl } from "./management-url";
+const back = managementUrl;
 const finish = (tab, ok) => withNote(back(tab), ok ? "saved" : "unavailable");
 export async function confirmMemberDues(form) {
   const staff = await requireStaff(),
@@ -81,6 +82,7 @@ export async function saveEvent(form) {
   )
     withNote(back("events"), "invalid");
   const { DB } = await portalEnv();
+  const published = Number(form.has("publish"));
   const values = [
     title,
     description,
@@ -99,18 +101,18 @@ export async function saveEvent(form) {
     const eid = fields(form, "event_id");
     const [change] = await DB.batch([
       DB.prepare(
-        "UPDATE events SET title=?,description=?,location=?,starts_at=?,ends_at=?,opens_at=?,closes_at=?,capacity=?,members_only=?,fee=?,updated_at=?,priority_opens_at=? WHERE id=? AND ?>=(SELECT COUNT(*) FROM registrations WHERE event_id=? AND status='registered')",
-      ).bind(...values, eid, capacity, eid),
+        "UPDATE events SET title=?,description=?,location=?,starts_at=?,ends_at=?,opens_at=?,closes_at=?,capacity=?,members_only=?,fee=?,updated_at=?,priority_opens_at=?,published=? WHERE id=? AND ?>=(SELECT COUNT(*) FROM registrations WHERE event_id=? AND status='registered')",
+      ).bind(...values, published, eid, capacity, eid),
       DB.prepare(
-        `UPDATE registrations SET status='registered' WHERE id IN (SELECT r.id FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.event_id=? AND r.status='waiting' AND e.closes_at>? ORDER BY r.created_at,r.id LIMIT (SELECT MAX(0,capacity-(SELECT COUNT(*) FROM registrations WHERE event_id=? AND status='registered')) FROM events WHERE id=?))`,
+        `UPDATE registrations SET status='registered' WHERE id IN (SELECT r.id FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.event_id=? AND r.status='waiting' AND e.published=1 AND e.closes_at>? ORDER BY r.created_at,r.id LIMIT (SELECT MAX(0,capacity-(SELECT COUNT(*) FROM registrations WHERE event_id=? AND status='registered')) FROM events WHERE id=?))`,
       ).bind(eid, timestamp(), eid, eid),
     ]);
     finish("events", change.meta.changes);
   }
   await DB.prepare(
-    "INSERT INTO events(id,title,description,location,starts_at,ends_at,opens_at,closes_at,capacity,members_only,fee,published,updated_at,priority_opens_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?,?)",
+    "INSERT INTO events(id,title,description,location,starts_at,ends_at,opens_at,closes_at,capacity,members_only,fee,updated_at,priority_opens_at,published) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
   )
-    .bind(id(), ...values)
+    .bind(id(), ...values, published)
     .run();
   finish("events", true);
 }
@@ -141,18 +143,29 @@ export async function respond(form) {
     qid = fields(form, "id"),
     answer = fields(form, "response"),
     status = fields(form, "status");
+  const board = fields(form, "boardFilter");
+  const destination = back("consult", ["qa", "insurance"].includes(board) ? { board } : {});
   if (
     !["확인 중", "답변 완료"].includes(status) ||
     answer.length > 5000 ||
     (status === "답변 완료" && !answer)
   )
-    withNote(back("consult"), "invalid");
+    withNote(destination, "invalid");
   const result = await DB.prepare(
     "UPDATE consultations SET response=?,status=?,answered_by=?,updated_at=? WHERE id=?",
   )
     .bind(answer, status, staff.id, timestamp(), qid)
     .run();
-  finish("consult", result.meta.changes);
+  withNote(destination, result.meta.changes ? "saved" : "missing");
+}
+
+export async function toggleFile(form) {
+  await requireStaff();
+  const { DB } = await portalEnv();
+  const kind = fields(form, "kindFilter");
+  const result = await DB.prepare("UPDATE files SET hidden=? WHERE id=?")
+    .bind(Number(!form.has("show")), fields(form, "id")).run();
+  withNote(back("files", kind === "lecture" ? { kind } : {}), result.meta.changes ? "saved" : "missing");
 }
 const types = {
   pdf: "application/pdf",
@@ -169,6 +182,7 @@ const types = {
 };
 export async function upload(form) {
   await requireStaff();
+  const destination = back("files", fields(form, "kindFilter") === "lecture" ? { kind: "lecture" } : {});
   const { DB, FILES } = await portalEnv(),
     file = form.get("file"),
     existing = fields(form, "object"),
@@ -197,14 +211,14 @@ export async function upload(form) {
     input?.size > 10 * 1024 * 1024 ||
     (existing && !/^incoming\/[A-Za-z0-9_./-]{1,250}$/.test(existing))
   )
-    withNote(back("files"), "file");
+    withNote(destination, "file");
   if (
     eventId &&
     !(await DB.prepare("SELECT id FROM events WHERE id=?")
       .bind(eventId)
       .first())
   )
-    withNote(back("files"), "invalid");
+    withNote(destination, "invalid");
   const fid = id(),
     key = input ? "uploads/" + fid + "." + ext : existing;
   if (
@@ -214,7 +228,7 @@ export async function upload(form) {
       .first()) ||
       !(await FILES.head(key)))
   )
-    withNote(back("files"), "file");
+    withNote(destination, "file");
   let put = false;
   try {
     if (input) {
@@ -242,7 +256,7 @@ export async function upload(form) {
       .run();
   } catch {
     if (put) await FILES.delete(key);
-    withNote(back("files"), "storage");
+    withNote(destination, "storage");
   }
-  finish("files", true);
+  withNote(destination, "saved");
 }

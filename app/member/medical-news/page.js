@@ -1,6 +1,7 @@
 import BoardList from "../../board-list";
 import { getMedicalNews, medicalNewsSource, medicalNewsUrl } from "../../../lib/medical-news";
 import { medicalNewsPage } from "../../../lib/site";
+import { hiddenBoardPaths } from "../../../lib/site-management";
 import "../../[...slug]/content.css";
 
 export const metadata = {
@@ -10,10 +11,11 @@ export const metadata = {
 };
 
 export default async function MedicalNews({ searchParams }) {
-  const [headlines, query] = await Promise.all([getMedicalNews(), searchParams]);
+  const [headlines, query, hidden] = await Promise.all([getMedicalNews(), searchParams, hiddenBoardPaths()]);
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const page = Math.max(1, parseInt(query.p, 10) || 1);
-  const rows = headlines.map(({ href, title, date }) => ({ path: href, title, date, source: medicalNewsSource }));
+  const rows = headlines.filter(({ href }) => !hidden.has(href))
+    .map(({ href, title, date }) => ({ path: href, title, date, source: medicalNewsSource }));
 
   return (
     <main className="contentPage">

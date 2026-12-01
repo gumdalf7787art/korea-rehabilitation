@@ -1,0 +1,40 @@
+.homeNoticeBanners {
+  background: #173257;
+  color: #fff;
+}
+.homeNoticeBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px 18px;
+  padding: 14px clamp(16px, 5vw, 60px);
+  overflow-wrap: anywhere;
+}
+.homeNoticeBanner + .homeNoticeBanner { border-top: 1px solid #ffffff38; }
+.homeNoticeBanner a { color: inherit; }
+.homePopupBanner {
+  width: min(520px, calc(100vw - 32px));
+  max-height: 90dvh;
+  box-sizing: border-box;
+  border: 1px solid #cad5e4;
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 28px);
+  color: #101d35;
+  overflow-wrap: anywhere;
+}
+.homePopupBanner::backdrop { background: #0b172bcc; }
+.homePopupBanner h2 { margin-block: 0 14px; }
+.homePopupBanner img { display: block; max-width: 100%; max-height: 52dvh; object-fit: contain; margin: 0 auto; }
+.homePopupBanner p { white-space: pre-wrap; }
+.homePopupActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.homePopupActions form { margin-inline-start: auto; }
+.homePopupActions button {
+  padding: 8px 15px;
+  border-radius: 8px;
+  border: 1px solid #cad5e4;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.homePopupActions form button { background: #173257; color: #fff; }

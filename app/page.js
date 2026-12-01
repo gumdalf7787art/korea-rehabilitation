@@ -6,12 +6,15 @@ import HomeMenu from "./home-menu";
 import HomeNews from "./home-news";
 import HomeHero from "./hero-carousel";
 import HomeGallery from "./home-gallery";
+import HomeBanners from "./home-banners";
+import "./home-banners.css";
 import SponsorStrip from "./sponsor-strip";
 import { permanentRedirect, redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { articles, archiveEvents, galleryPosts } from "../lib/content";
 import { portalEnv } from "../lib/portal";
 import { listLegacyBoard } from "../lib/legacy-board-store";
+import { activeBanners, hiddenBoardPaths, publicGallery } from "../lib/site-management";
 import { siteName, siteUrl, description, medicalNewsPage } from "../lib/site";
 export const metadata = { alternates: { canonical: "/" } };
 async function readHome() {
@@ -19,7 +22,7 @@ async function readHome() {
   const now = new Date().toISOString();
   const [event, notices, insurance, events] = await Promise.all([
     DB.prepare(
-      "SELECT * FROM events WHERE published=1 AND ends_at>=? ORDER BY starts_at LIMIT 1",
+      "SELECT * FROM events WHERE published=1 AND is_test=0 AND ends_at>=? ORDER BY starts_at LIMIT 1",
     )
       .bind(now)
       .first(),
@@ -27,13 +30,13 @@ async function readHome() {
       "SELECT id,section,title,updated_at FROM articles WHERE published=1 AND section=? ORDER BY updated_at DESC LIMIT 12",
     ).bind(section).all()),
     DB.prepare(
-      "SELECT id,title,updated_at FROM events WHERE published=1 ORDER BY updated_at DESC LIMIT 12",
+      "SELECT id,title,updated_at FROM events WHERE published=1 AND is_test=0 ORDER BY updated_at DESC LIMIT 12",
     ).all(),
   ]);
   return { event, posts: [...notices.results, ...insurance.results], events: events.results };
 }
 
-function recentNews(posts, events, legacyGroups) {
+function recentNews(posts, events, legacyGroups, gallery, hidden) {
   const sources = new Set(legacyGroups.flatMap(([, rows]) => rows.map((row) => row.source)));
   const entries = [
     ...posts.map((post) => ({
@@ -55,8 +58,8 @@ function recentNews(posts, events, legacyGroups) {
       date: row.date,
       image: row.images[0],
     }))),
-    ...[...articles, ...archiveEvents, ...galleryPosts]
-      .filter((row) => !sources.has(row.source))
+    ...[...articles, ...archiveEvents, ...gallery]
+      .filter((row) => !hidden.has(row.path) && !sources.has(row.source))
       .map((row) => ({
         href: row.path,
         title: row.title,
@@ -113,13 +116,13 @@ export default async function Home({ searchParams }) {
       permanentRedirect(previousMenus[query.c]);
     }
   }
-  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, headlines] = await Promise.all([
+  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, headlines, banners, gallery, hidden] = await Promise.all([
     readHome(), getChannelVideos(), listLegacyBoard("notices"), listLegacyBoard("insurance"),
-    getMedicalNews(),
+    getMedicalNews(), activeBanners(), publicGallery(), hiddenBoardPaths(),
   ]);
   const newsItems = recentNews(posts, events, [
     ["notices", legacyNotices], ["insurance", legacyInsurance],
-  ]);
+  ], gallery, hidden);
   const isOpen =
     event &&
     event.opens_at <= new Date().toISOString() &&
@@ -142,7 +145,7 @@ export default async function Home({ searchParams }) {
       title: medicalNewsPage.title,
       href: medicalNewsPage.path,
       external: true,
-      entries: headlines.slice(0, 6),
+      entries: headlines.filter(({ href }) => !hidden.has(href)).slice(0, 6),
     },
   ];
   const schema = {
@@ -175,6 +178,7 @@ export default async function Home({ searchParams }) {
         }
         isOpen={isOpen}
       />
+      <HomeBanners banners={banners} />
       <div className="homeHighlights">
         <HomeMenu />
         <div className="homeBody">
@@ -219,7 +223,7 @@ export default async function Home({ searchParams }) {
             Q&amp;A 게시판 바로가기 <ChevronRight size={17} aria-hidden="true" />
           </Link>
         </section>
-        <HomeGallery photos={galleryPosts.filter(({ cover }) => cover)
+        <HomeGallery photos={gallery.filter(({ cover }) => cover)
           .sort((a, b) => b.date.localeCompare(a.date))
           .slice(0, 12)
           .map(({ path, title, cover }) => ({ path, title, cover }))} />

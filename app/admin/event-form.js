@@ -92,8 +92,9 @@ export default function EventForm({ event = {} }) {
         />{" "}
         정회원만 신청
       </label>
+      <label><input name="publish" type="checkbox" defaultChecked={event.id ? Boolean(event.published) : false} /> 학술대회 목록에 공개</label>
       <button name="mode" value={event.id ? "edit" : "new"}>
-        {event.id ? "변경 저장" : "행사 공개"}
+        {event.id ? "변경 저장" : "학술대회 저장"}
       </button>
       {event.id && (
         <button name="mode" value="copy" className="secondary">

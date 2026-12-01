@@ -1,4 +1,15 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import Management, { primaryManagement } from "../admin/management";
+import { managementUrl } from "../admin/management-url";
+
+const managementSections = {
+  ...primaryManagement,
+  consult: "문의 답변",
+  files: "게시 자료",
+  members: "회원·연회비 관리",
+  clinics: "병의원 명부 관리",
+};
 import { ArrowRight, CalendarDays, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
@@ -28,7 +39,7 @@ function MemberNavLink({ href, title, icon: Icon, current }) {
   );
 }
 
-function MemberSidebar({ member, view }) {
+function MemberSidebar({ member, view, tab }) {
   const profession = memberProfessionLabel(member);
   return (
     <aside className="memberSidebar" aria-label="회원 정보와 메뉴">
@@ -53,7 +64,19 @@ function MemberSidebar({ member, view }) {
           {["profile", "edit"].map((key) => (
             <MemberNavLink key={key} {...views[key]} current={view === key} />
           ))}
-          {member.role === "staff" && <MemberNavLink href="/admin" title="사무국 관리" icon={Settings} />}
+          {member.role === "staff" && (
+            <div className="memberNavSecondary">
+              <h2 className="memberManagementLabel">관리 메뉴</h2>
+              {Object.entries(primaryManagement).map(([key, title]) => (
+                <MemberNavLink key={key} href={managementUrl(key)} title={title}
+                  current={view === "manage" && (tab === key || (key === "boards" && ["consult", "files"].includes(tab)))} icon={Settings} />
+              ))}
+              <MemberNavLink href={managementUrl("members")} title={managementSections.members}
+                current={view === "manage" && tab === "members"} icon={UserRound} />
+              <MemberNavLink href={managementUrl("clinics")} title={managementSections.clinics}
+                current={view === "manage" && tab === "clinics"} icon={Settings} />
+            </div>
+          )}
         </div>
       </nav>
       <form className="memberSignOut" action={logout}>
@@ -240,8 +263,11 @@ function ProfileEdit({ member, profile }) {
 export default async function MyPage({ searchParams }) {
   const member = await requireMember();
   const { DB } = await portalEnv();
-  const { view: requested, note } = await searchParams;
-  const view = typeof requested === "string" && Object.hasOwn(views, requested) ? requested : "dashboard";
+  const query = await searchParams;
+  const { view: requested, note } = query;
+  const tab = typeof query.tab === "string" && Object.hasOwn(managementSections, query.tab) ? query.tab : "banners";
+  if (requested === "manage" && member.role !== "staff") redirect("/member?note=forbidden");
+  const view = requested === "manage" || (typeof requested === "string" && Object.hasOwn(views, requested)) ? requested : "dashboard";
   const year = koreaYear();
   const memberId = member.id;
   const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,r.created_at,e.title,e.starts_at,e.is_test
@@ -256,7 +282,9 @@ export default async function MyPage({ searchParams }) {
     ORDER BY year DESC
   `).bind(memberId);
   let content;
-  if (view === "profile" || view === "edit") {
+  if (view === "manage") {
+    content = <Management tab={tab} query={query} />;
+  } else if (view === "profile" || view === "edit") {
     const profile = await DB.prepare(`SELECT mobile_phone,hospital_address,medical_school,training_hospital,specialist_number,
       CASE WHEN license_number NOT LIKE 'unlicensed:%' THEN license_number END AS license_number
       FROM members WHERE id=?`).bind(memberId).first() ?? {};
@@ -272,13 +300,13 @@ export default async function MyPage({ searchParams }) {
   return (
     <main className="portal memberWorkspace">
       <div className="memberWorkspaceGrid">
-        <MemberSidebar member={member} view={view} />
+        <MemberSidebar member={member} view={view} tab={tab} />
         <div className="memberWorkspaceContent">
           <header className="memberWorkspaceHeading">
-            <h1>{views[view].title}</h1>
+            <h1>{view === "manage" ? managementSections[tab] : views[view].title}</h1>
             {view === "dashboard" && <p>{member.name} 회원님의 학술대회 등록과 연회비 현황을 확인하세요.</p>}
           </header>
-          <Note code={note} />
+          {view !== "manage" && <Note code={note} />}
           {content}
         </div>
       </div>
