@@ -21,6 +21,7 @@ import {
 import { Empty, Field, Note, statusName } from "../member/ui";
 import { confirmMemberDues, confirmRegistration, respond, toggleFile, upload } from "./actions";
 import { memberProfessionLabel } from "../../lib/member-consent";
+import { conferenceFields } from "../../lib/conference-registration";
 import EventForm from "./event-form";
 const per = 30;
 function Pager({ page, more, tab, query, board, kind }) {
@@ -102,10 +103,22 @@ async function Members({ db, off, query }) {
     </>
   );
 }
+function ApplicantDetails({ details }) {
+  const submitted = conferenceFields.filter(({ key }) => details[key]);
+  return submitted.length ? <dl>{submitted.map(({ key, label }) => (
+    <div key={key}><dt>{label}</dt><dd>{details[key]}</dd></div>
+  ))}</dl> : <Empty>별도 입력 항목이 없습니다.</Empty>;
+}
+
 async function Events({ db, off, query }) {
   const regs = await db
     .prepare(
-      "SELECT r.*,m.name,m.email,e.title,e.starts_at FROM registrations r JOIN members m ON m.id=r.member_id JOIN events e ON e.id=r.event_id WHERE instr(lower(e.title||' '||m.name||' '||m.email),lower(?))>0 ORDER BY r.created_at DESC LIMIT ? OFFSET ?",
+      `SELECT r.*,coalesce(json_extract(r.applicant_details,'$.name'),m.name) AS name,
+       CASE WHEN r.applicant_details IS NULL THEN m.email ELSE coalesce(json_extract(r.applicant_details,'$.email'),'') END AS email,
+       e.title,e.starts_at FROM registrations r JOIN members m ON m.id=r.member_id JOIN events e ON e.id=r.event_id
+       WHERE instr(lower(e.title||' '||coalesce(json_extract(r.applicant_details,'$.name'),m.name)||' '||
+       CASE WHEN r.applicant_details IS NULL THEN m.email ELSE coalesce(json_extract(r.applicant_details,'$.email'),'') END),lower(?))>0
+       ORDER BY r.created_at DESC LIMIT ? OFFSET ?`,
     )
     .bind(query, per + 1, off)
     .all();
@@ -117,7 +130,7 @@ async function Events({ db, off, query }) {
   return (
     <>
       <details className="box">
-        <summary>학술대회 등록</summary>
+        <summary>새 학술대회 등록</summary>
         <EventForm />
       </details>
       <details className="box">
@@ -147,10 +160,15 @@ async function Events({ db, off, query }) {
                   {r.name} · {r.title}
                 </strong>
                 <p className="muted">
-                  {r.email} · {statusName[r.status]} · 등록비 {money(r.fee)}
+                  {r.email && r.email + " · "}{statusName[r.status]} · 등록비 {money(r.fee)}
+                  {r.registration_category && " · " + r.registration_category}
                   {r.paid_at ? " · 입금 확인" : ""}
                   {r.attended_at ? " · 출석 확인" : ""}
                 </p>
+                {r.applicant_details && <details>
+                  <summary>신청서 정보</summary>
+                  <ApplicantDetails details={JSON.parse(r.applicant_details)} />
+                </details>}
                 {r.status === "registered" && (
                   <form action={confirmRegistration} className="actions">
                     <input type="hidden" name="registration" value={r.id} />

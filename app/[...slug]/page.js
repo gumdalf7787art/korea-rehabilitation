@@ -1,5 +1,6 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import BoardList from "../board-list";
+import ConferenceContent from "../conference-content";
 import ConferenceCards from "../conference-cards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -571,6 +572,7 @@ export default async function ContentPage({ params, searchParams }) {
               </div>
             )}
             {model.legacyHtml && <div className="legacyBody" dangerouslySetInnerHTML={{__html: model.legacyHtml}} />}
+            {model.conferenceBlocks && <ConferenceContent blocks={model.conferenceBlocks} />}
             {model.paragraphs?.map((p, i) => (
               <p key={i}>{p}</p>
             ))}

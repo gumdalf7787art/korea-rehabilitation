@@ -4,6 +4,7 @@ import Header from "./header";
 import { currentMember } from "../lib/portal";
 import { description, siteName, siteUrl } from "../lib/site";
 import "./globals.css";
+import "@gumdalf7787art/website-writing-module/content.css";
 export const metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: siteName, template: "%s | " + siteName },

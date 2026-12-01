@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import {
   currentMember,
   dateKR,
-  money,
   portalEnv,
   qualified,
   timestamp,
 } from "../../../../lib/portal";
 import { enroll, cancelRegistration } from "../../actions";
-import { Frame, Note, statusName } from "../../ui";
+import { Field, Frame, Note, statusName } from "../../ui";
+import ConferenceContent from "../../../conference-content";
+import { conferenceFeeLabel, conferenceFeeSummary, conferenceFields, readConferenceSettings } from "../../../../lib/conference-registration";
 export default async function Event({ params, searchParams }) {
   const { id } = await params,
     { DB } = await portalEnv(),
@@ -22,6 +23,7 @@ export default async function Event({ params, searchParams }) {
     .bind(id, member?.id ?? null)
     .first();
   if (!event) notFound();
+  const settings = readConferenceSettings(event.registration_settings);
   const reg = member
     ? await DB.prepare(
         "SELECT * FROM registrations WHERE event_id=? AND member_id=?",
@@ -51,6 +53,13 @@ export default async function Event({ params, searchParams }) {
           : event.taken >= event.capacity
             ? "대기 접수"
             : "접수 중";
+  const profile = settings && member && open && !active && (!event.members_only || qualified(member))
+    ? await DB.prepare("SELECT name,license_number,organization,mobile_phone,email FROM members WHERE id=?").bind(member.id).first()
+    : null;
+  const values = {
+    name: profile?.name, license: /^\d+$/.test(profile?.license_number || "") ? profile.license_number : "",
+    organization: profile?.organization, phone: profile?.mobile_phone, email: profile?.email,
+  };
   return (
     <Frame title={event.title} description={event.location}>
       <Note code={(await searchParams).note} />
@@ -74,13 +83,14 @@ export default async function Event({ params, searchParams }) {
           <dt>등록 대상</dt>
           <dd>{event.members_only ? "정회원" : "가입 회원"}</dd>
           <dt>등록비</dt>
-          <dd>{event.fee ? money(event.fee) : "무료"}</dd>
+          <dd>{conferenceFeeSummary(settings, event.fee)}</dd>
           <dt>잔여 좌석</dt>
           <dd>
             {Math.max(0, event.capacity - event.taken)} / {event.capacity}석
           </dd>
         </dl>
-        <p className="body">{event.description}</p>
+        {event.content_blocks ? <ConferenceContent blocks={JSON.parse(event.content_blocks)} />
+          : event.description && <p className="body">{event.description}</p>}
         {active ? (
           <>
             <p className="notice">
@@ -94,6 +104,7 @@ export default async function Event({ params, searchParams }) {
                   : " · 입금 확인 전"
                 : ""}
             </p>
+            {reg.registration_category && <p>등록 구분 {reg.registration_category} · 등록비 {conferenceFeeLabel(reg.fee)}</p>}
             {open && !reg.paid_at && !reg.attended_at && (
               <form action={cancelRegistration}>
                 <input type="hidden" name="event" value={id} />
@@ -110,11 +121,30 @@ export default async function Event({ params, searchParams }) {
                 <Link href="/member">회원 상태 확인</Link>
               </p>
             ) : (
-              <form action={enroll}>
+              <form action={enroll} className="stack">
                 <input type="hidden" name="event" value={id} />
-                <button>
+                {settings && <>
+                  <input type="hidden" name="event_version" value={event.updated_at} />
+                  <div className="pair">
+                    {conferenceFields.filter(({ key }) => settings.fields[key] !== "off")
+                      .map(({ key, label, max, ...props }) => (
+                        <Field key={key} title={label + (settings.fields[key] === "required" ? " (필수)" : "")}
+                          name={"applicant_" + key} defaultValue={values[key] || ""} required={settings.fields[key] === "required"}
+                          maxLength={max} {...props} />
+                      ))}
+                    <Field title="등록 구분">
+                      <select name="registration_category" required defaultValue={settings.categories.length === 1 ? "0" : ""}>
+                        <option value="" disabled>등록 구분을 선택하세요</option>
+                        {settings.categories.map(({ label, fee }, index) => (
+                          <option key={label} value={index}>{label} · {conferenceFeeLabel(fee)}</option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                </>}
+                <div><button>
                   {event.taken >= event.capacity ? "대기 신청" : "참가 신청"}
-                </button>
+                </button></div>
               </form>
             )
           ) : (

@@ -100,13 +100,14 @@ function DashboardPanel({ title, href, children }) {
 
 function RegistrationDetails({ row, member, registrationStatus, paymentStatus }) {
   const fields = [
-    ["신청자", member.name],
+    ["신청자", (row.applicant_details ? JSON.parse(row.applicant_details).name : null) || member.name],
     ["대회 일정", dateKR(row.starts_at)],
     ["등록 일시", dateKR(row.created_at) + " (한국 시간)"],
     ["신청 상태", registrationStatus],
     ["등록비", money(row.fee)],
     ["납부 상태", paymentStatus],
   ];
+  if (row.registration_category) fields.splice(1, 0, ["등록 구분", row.registration_category]);
   if (row.paid_at) fields.push(["입금 확인일", receiptDay(row.paid_at)]);
   return (
     <section className="paymentReceipt" aria-label="등록 상세 정보">
@@ -270,7 +271,7 @@ export default async function MyPage({ searchParams }) {
   const view = requested === "manage" || (typeof requested === "string" && Object.hasOwn(views, requested)) ? requested : "dashboard";
   const year = koreaYear();
   const memberId = member.id;
-  const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,r.created_at,e.title,e.starts_at,e.is_test
+  const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,r.created_at,r.applicant_details,r.registration_category,e.title,e.starts_at,e.is_test
     FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.member_id=? ORDER BY e.starts_at DESC`).bind(memberId);
   const duesQuery = DB.prepare(`
     SELECT id,year,amount,paid_at,confirmed_at,is_test FROM dues WHERE member_id=?1

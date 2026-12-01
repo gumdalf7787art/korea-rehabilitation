@@ -1,0 +1,21 @@
+.conferenceEditorSection {
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.conferenceEditorSection > h3, .conferenceEditorSection > p { margin: 0; }
+.conferenceEditorSection > button { justify-self: start; }
+.conferenceEditorKind { border: 0; margin: 0; padding: 0; }
+.conferenceEditorKind legend { font-weight: 650; margin-bottom: 6px; }
+.conferenceEditorKind label { margin-inline-end: 16px; }
+.portal .conferenceEditor input[type="radio"] { width: 16px; min-height: 0; vertical-align: middle; }
+.conferenceFieldSettings { display: grid; gap: 6px; }
+.conferenceFieldSettings > div { display: grid; grid-template-columns: minmax(85px, .8fr) minmax(0, 1.2fr); align-items: center; gap: 12px; }
+.conferenceFeeRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(85px, .55fr) auto; gap: 8px; align-items: end; }
+.portal .conferenceFeeRow button { padding-inline: 12px; }
+.portal .conferenceEditor button:disabled { opacity: .52; cursor: default; }
+.portal .conferenceEditor .notice-tool { color: #182f4e; background: #fff; padding: 3px 7px; min-height: 32px; border-radius: 6px; }
+.portal .conferenceEditor .notice-tool[aria-pressed="true"] { background: #e4ecf7; color: #112b50; }

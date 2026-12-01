@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions, signupSpecialties } from "../../lib/member-consent";
+import { conferenceFields, readConferenceSettings } from "../../lib/conference-registration";
 import {
   allowedAttempt,
   checkPassword,
@@ -236,17 +237,47 @@ export async function enroll(form) {
   const m = await requireMember(path),
     { DB } = await portalEnv(),
     now = timestamp();
+  const event = await DB.prepare("SELECT updated_at,fee,registration_settings FROM events WHERE id=? AND published=1 AND is_test=0")
+    .bind(eventId).first();
+  if (!event) withNote(path, "unavailable");
+  const settings = readConferenceSettings(event.registration_settings);
+  let details = null;
+  let category = null;
+  if (settings) {
+    if (fields(form, "event_version") !== event.updated_at) withNote(path, "eventChanged");
+    const selection = fields(form, "registration_category");
+    category = /^\d{1,2}$/.test(selection) ? settings.categories[Number(selection)] : null;
+    if (!category) withNote(path, "eventApplication");
+    details = {};
+    for (const { key, max } of conferenceFields) {
+      const mode = settings.fields[key];
+      if (mode === "off") continue;
+      const value = fields(form, "applicant_" + key);
+      if (value.length > max || (mode === "required" && !value) ||
+          (value && key === "email" && !isSignupEmail(value)) ||
+          (value && key === "license" && !/^\d+$/.test(value)) ||
+          (value && key === "phone" && !/^\+?\d{9,15}$/.test(value.replace(/[ ()-]/g, "")))) {
+        withNote(path, "eventApplication");
+      }
+      if (value) details[key] = value;
+    }
+  }
   const result = await DB.prepare(
-    `INSERT INTO registrations(id,event_id,member_id,status,fee,created_at)
-    SELECT ?,e.id,?,CASE WHEN (SELECT COUNT(*) FROM registrations WHERE event_id=e.id AND status='registered') < e.capacity THEN 'registered' ELSE 'waiting' END,e.fee,?
-    FROM events e WHERE e.id=? AND e.published=1 AND (e.opens_at<=? OR (?=1 AND e.priority_opens_at<=?)) AND e.closes_at>? AND (e.members_only=0 OR ?=1)
-    ON CONFLICT(event_id,member_id) DO UPDATE SET status=excluded.status,fee=excluded.fee,created_at=excluded.created_at,paid_at=NULL,attended_at=NULL WHERE registrations.status='cancelled'`,
+    `INSERT INTO registrations(id,event_id,member_id,status,fee,created_at,applicant_details,registration_category)
+    SELECT ?,e.id,?,CASE WHEN (SELECT COUNT(*) FROM registrations WHERE event_id=e.id AND status='registered') < e.capacity THEN 'registered' ELSE 'waiting' END,?,?,?,?
+    FROM events e WHERE e.id=? AND e.updated_at=? AND e.published=1 AND e.is_test=0 AND (e.opens_at<=? OR (?=1 AND e.priority_opens_at<=?)) AND e.closes_at>? AND (e.members_only=0 OR ?=1)
+    ON CONFLICT(event_id,member_id) DO UPDATE SET status=excluded.status,fee=excluded.fee,created_at=excluded.created_at,applicant_details=excluded.applicant_details,
+    registration_category=excluded.registration_category,paid_at=NULL,attended_at=NULL WHERE registrations.status='cancelled'`,
   )
     .bind(
       id(),
       m.id,
+      category?.fee ?? event.fee,
       now,
+      details && JSON.stringify(details),
+      category?.label ?? null,
       eventId,
+      event.updated_at,
       now,
       Number(qualified(m)),
       now,
