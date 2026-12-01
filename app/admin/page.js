@@ -32,7 +32,7 @@ function Pager({ page, more, tab, query }) {
 async function Members({ db, off, query }) {
   const list = await db
     .prepare(
-      "SELECT id,name,email,username,organization,nickname,membership_type,profession,specialty,CASE WHEN license_number NOT LIKE 'unlicensed:%' THEN license_number END AS license_number FROM members WHERE instr(lower(name||' '||email||' '||organization||' '||coalesce(username,'')),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
+      "SELECT id,name,email,username,organization,nickname,membership_type,profession,specialty,CASE WHEN license_number NOT LIKE 'unlicensed:%' THEN license_number END AS license_number FROM members WHERE withdrawn_at IS NULL AND instr(lower(name||' '||email||' '||organization||' '||coalesce(username,'')),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
     )
     .bind(query, per + 1, off)
     .all();

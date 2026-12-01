@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, MessagesSquare, Pencil, Settings, UserRound, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
 import { canIssueEventReceipt } from "../../lib/event-payment";
@@ -7,6 +7,7 @@ import { logout, updateProfile } from "./actions";
 import { Empty, Field, Note, statusName } from "./ui";
 import { DuesReceipt, EventReceipt, receiptDay } from "./receipt/payment-receipt";
 import MemberRecordDialog from "./receipt/member-record-dialog";
+import WithdrawDialog from "./withdraw-dialog";
 import "./dashboard.css";
 
 export const metadata = { title: "마이페이지" };
@@ -17,7 +18,6 @@ const views = {
   dues: { title: "연회비 납부 내역", href: "/member?view=dues", icon: Wallet },
   profile: { title: "내 정보", href: "/member?view=profile", icon: UserRound },
   edit: { title: "회원 정보 수정", href: "/member?view=edit", icon: Pencil },
-  posts: { title: "내가 올린 글", href: "/member?view=posts", icon: MessagesSquare },
 };
 
 function MemberNavLink({ href, title, icon: Icon, current }) {
@@ -53,7 +53,7 @@ function MemberSidebar({ member, view }) {
           <MemberNavLink key={key} {...views[key]} current={view === key} />
         ))}
         <div className="memberNavSecondary">
-          {["profile", "edit", "posts"].map((key) => (
+          {["profile", "edit"].map((key) => (
             <MemberNavLink key={key} {...views[key]} current={view === key} />
           ))}
           {member.role === "staff" && <MemberNavLink href="/admin" title="사무국 관리" icon={Settings} />}
@@ -206,7 +206,10 @@ function ProfileDetails({ member, profile }) {
       <dl className="memberProfile">
         {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "미등록"}</dd></div>)}
       </dl>
-      <div className="actions memberProfileActions"><Link className="action" href={views.edit.href}>회원 정보 수정</Link></div>
+      <div className="actions memberProfileActions">
+        <Link className="action" href={views.edit.href}>회원 정보 수정</Link>
+        <WithdrawDialog />
+      </div>
     </DashboardPanel>
   );
 }
@@ -233,26 +236,6 @@ function ProfileEdit({ member, profile }) {
         <p className="muted">{signupProfileNotice}</p>
         <div className="actions"><button type="submit">저장</button><Link className="action secondary" href={views.profile.href}>취소</Link></div>
       </form>
-    </DashboardPanel>
-  );
-}
-
-function MemberPosts({ posts }) {
-  return (
-    <DashboardPanel title="내 상담 내역">
-      <div className="actions memberPostActions"><Link className="action secondary" href="/member/consult">상담·문의 작성</Link></div>
-      {posts.length ? (
-        <ul className="memberPostedList">{posts.map((post) => (
-          <li key={post.id}>
-            <details>
-              <summary><strong>{post.subject}</strong><span>{post.response ? "답변 완료" : "접수"}</span></summary>
-              <p className="muted">{post.board === "qa" ? "Q&A" : post.board === "insurance" ? "보험상담" : post.category} · {dateKR(post.created_at)}</p>
-              <p className="body">{post.body}</p>
-              {post.response && <><h3>사무국 답변</h3><p className="body">{post.response}</p></>}
-            </details>
-          </li>
-        ))}</ul>
-      ) : <Empty>작성한 상담이나 문의가 없습니다.</Empty>}
     </DashboardPanel>
   );
 }
@@ -285,9 +268,6 @@ export default async function MyPage({ searchParams }) {
     content = <DashboardPanel title="전체 등록 내역"><RegistrationRows rows={(await registrationQuery.all()).results} member={member} /></DashboardPanel>;
   } else if (view === "dues") {
     content = <DashboardPanel title="연도별 납부 내역"><PaymentRows rows={(await duesQuery.all()).results} member={member} /></DashboardPanel>;
-  } else if (view === "posts") {
-    const { results } = await DB.prepare("SELECT id,subject,category,board,body,response,created_at FROM consultations WHERE member_id=? ORDER BY created_at DESC").bind(memberId).all();
-    content = <MemberPosts posts={results} />;
   } else {
     const [registrations, dues] = await DB.batch([registrationQuery, duesQuery]);
     content = <Dashboard registrations={registrations.results} dues={dues.results} year={year} member={member} />;

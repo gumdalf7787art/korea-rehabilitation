@@ -122,11 +122,7 @@
 .memberProfileActions { margin-top: 14px; }
 .memberEditFields { row-gap: 16px; }
 .memberEditForm .muted { margin: 12px 0 16px; }
-.memberPostActions { margin: 0 0 14px; }
-.memberPostedList { list-style: none; margin: 0; padding: 0; }
-.memberPostedList li { border-top: 1px solid var(--line); padding: 8px 0; }
-.memberPostedList li span { color: var(--accent); font-size: 13px; margin-inline-start: 10px; }
-.memberPostedList li strong { overflow-wrap: anywhere; }
+.portal .memberWithdrawalTrigger { margin-inline-start: auto; background: #fdebec; color: #a32432; }
 
 @media (max-width: 850px) {
   .memberWorkspaceGrid { grid-template-columns: 1fr; }

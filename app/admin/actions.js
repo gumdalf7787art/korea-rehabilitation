@@ -30,12 +30,12 @@ export async function confirmMemberDues(form) {
   const now = timestamp();
   const [payment] = await DB.batch([
     DB.prepare(
-      `INSERT INTO dues(id,member_id,year,amount,paid_at,confirmed_at,confirmed_by) SELECT ?,id,?,?,?,?,? FROM members WHERE id=?
+      `INSERT INTO dues(id,member_id,year,amount,paid_at,confirmed_at,confirmed_by) SELECT ?,id,?,?,?,?,? FROM members WHERE id=? AND withdrawn_at IS NULL
        ON CONFLICT(member_id,year) DO UPDATE SET id=excluded.id,amount=excluded.amount,paid_at=excluded.paid_at,
        confirmed_at=excluded.confirmed_at,confirmed_by=excluded.confirmed_by,is_test=0 WHERE dues.is_test=1`,
     ).bind(id(), year, amount, now, now, staff.id, member),
     DB.prepare(
-      "UPDATE members SET approved_at=COALESCE(approved_at,?) WHERE id=? AND (membership_type IS NULL OR membership_type='regular') AND EXISTS(SELECT 1 FROM dues WHERE member_id=? AND year=? AND is_test=0)",
+      "UPDATE members SET approved_at=COALESCE(approved_at,?) WHERE id=? AND withdrawn_at IS NULL AND (membership_type IS NULL OR membership_type='regular') AND EXISTS(SELECT 1 FROM dues WHERE member_id=? AND year=? AND is_test=0)",
     ).bind(now, member, member, year),
   ]);
   finish("members", payment.meta.changes);

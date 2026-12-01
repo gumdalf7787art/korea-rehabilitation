@@ -40,6 +40,7 @@ const notes = {
   sent: "문의를 접수했습니다.",
   saved: "저장했습니다.",
   profileUpdated: "회원 정보를 수정했습니다.",
+  withdrawn: "회원 탈퇴가 완료되었습니다.",
   forbidden: "사무국 권한이 필요합니다.",
   file: "파일 형식 또는 크기, 자료 정보를 확인해 주세요.",
   missing: "대상을 찾을 수 없습니다.",

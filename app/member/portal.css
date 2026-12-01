@@ -236,6 +236,13 @@
 .paymentReceiptIssuer img { display: block; width: 64px; height: auto; }
 .portal.memberRecordDialog .actions { justify-content: center; }
 .memberRecordDialog .actions p { margin: 0; text-align: center; }
+.portal.memberWithdrawalDialog { width: min(460px, calc(100% - 24px)); background: white; }
+.memberWithdrawalDialog h2 { font-size: 23px; }
+.memberWithdrawalDialog p { color: var(--muted); font-size: 14px; }
+.memberWithdrawalDialog .memberWithdrawalError { color: #a32432; margin: 0; font-weight: 650; }
+.portal .memberWithdrawalConfirm { background: #a32432; }
+.memberWithdrawalDialog button:disabled { opacity: .65; cursor: default; }
+.portal.memberWithdrawalDialog .actions { justify-content: flex-end; }
 .portal section {
   scroll-margin-top: 90px;
 }
@@ -262,6 +269,7 @@
   }
   body:has(> .memberRecordDialog[open][data-document="receipt"]) > :not(.memberRecordDialog),
   .memberRecordDialog[data-document="registration"],
+  .memberWithdrawalDialog,
   .memberRecordDialog .memberRecordToolbar,
   .memberRecordDialog .actions {
     display: none !important;

@@ -139,8 +139,8 @@ export async function login(form) {
   )
     withNote(back, "rate");
   const member = await DB.prepare(
-    legacy ? "SELECT id,password_hash FROM members WHERE email=? AND username IS NULL"
-      : "SELECT id,password_hash FROM members WHERE username=?",
+    legacy ? "SELECT id,password_hash FROM members WHERE email=? AND username IS NULL AND withdrawn_at IS NULL"
+      : "SELECT id,password_hash FROM members WHERE username=? AND withdrawn_at IS NULL",
   )
     .bind(identifier)
     .first();
@@ -176,13 +176,46 @@ export async function updateProfile(form) {
 
   const { DB } = await portalEnv();
   const result = await DB.prepare(`UPDATE OR IGNORE members SET nickname=?, email=?, license_number=?, specialist_number=?,
-    mobile_phone=COALESCE(?,mobile_phone), organization=?, hospital_address=?, medical_school=?, training_hospital=? WHERE id=?`)
+    mobile_phone=COALESCE(?,mobile_phone), organization=?, hospital_address=?, medical_school=?, training_hospital=? WHERE id=? AND withdrawn_at IS NULL`)
     .bind(nickname, email, license || "unlicensed:" + member.id, specialist || null,
       mobile || null, organization, address || null, school || null, trainingHospital || null, member.id)
     .run();
   if (!result.meta.changes) withNote(path, "profileDuplicate");
   refresh();
   withNote("/member?view=profile", "profileUpdated");
+}
+
+export async function withdrawMember(_state, form) {
+  const member = await requireMember();
+  const password = form.get("password");
+  if (typeof password !== "string" || !password || password.length > 128)
+    return "현재 비밀번호를 입력해 주세요.";
+
+  const { DB } = await portalEnv();
+  if (!(await allowedAttempt(DB, "withdraw", member.id, 8)))
+    return "요청이 많습니다. 15분 후 다시 시도해 주세요.";
+
+  const account = await DB.prepare("SELECT password_hash FROM members WHERE id=? AND withdrawn_at IS NULL")
+    .bind(member.id).first();
+  if (!account || !(await checkPassword(password, account.password_hash)))
+    return "비밀번호가 일치하지 않습니다.";
+
+  const jar = await cookies();
+  const token = jar.get(sessionCookie)?.value;
+  const now = timestamp();
+  const change = await DB.prepare(`
+    UPDATE members SET withdrawn_at=?, username=NULL, nickname=NULL, name='탈퇴 회원',
+      email='withdrawn:'||id, license_number='withdrawn:'||id, password_hash='', organization='',
+      membership_type=NULL, profession=NULL, specialty=NULL, specialist_number=NULL, mobile_phone=NULL,
+      hospital_address=NULL, medical_school=NULL, training_hospital=NULL, approved_at=NULL,
+      email_opt_in_at=NULL, sms_opt_in_at=NULL, profile_opt_in_at=NULL
+    WHERE id=? AND withdrawn_at IS NULL AND password_hash=?
+      AND EXISTS (SELECT 1 FROM sessions WHERE member_id=members.id AND token_hash=? AND expires_at>?)
+  `).bind(now, member.id, account.password_hash, await digest(token || ""), now).run();
+  if (!change.meta.changes) return "탈퇴를 완료할 수 없습니다. 다시 로그인한 뒤 시도해 주세요.";
+
+  jar.delete(sessionCookie);
+  withNote("/member/login", "withdrawn");
 }
 
 export async function logout() {
