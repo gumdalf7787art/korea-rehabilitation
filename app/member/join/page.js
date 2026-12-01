@@ -10,6 +10,25 @@ import "./join.css";
 
 export const metadata = { title: "회원가입" };
 
+function SignupPolicy({ title, entries, children }) {
+  return (
+    <details className="joinPolicy" name="signup-policies">
+      <summary>
+        <span>{title}</span>
+        <ChevronDown size={17} aria-hidden="true" />
+      </summary>
+      <div className="joinPolicyBody">
+        <dl>
+          {entries.map(([label, text]) => (
+            <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
+          ))}
+        </dl>
+        {children}
+      </div>
+    </details>
+  );
+}
+
 export default async function Join({ searchParams }) {
   if (await currentMember()) redirect("/member");
   const { note } = await searchParams;
@@ -44,27 +63,14 @@ export default async function Join({ searchParams }) {
           <section className="joinSection" aria-labelledby="join-consents">
             <h2 id="join-consents">약관 및 개인정보</h2>
             <div className="joinConsents">
-              <details>
-                <summary>홈페이지 이용약관 보기 <ChevronDown size={17} aria-hidden="true" /></summary>
-                <dl>
-                  {signupTerms.map(([label, text]) => (
-                    <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
-                  ))}
-                </dl>
-              </details>
+              <SignupPolicy title="홈페이지 이용약관 보기" entries={signupTerms} />
               <label className="joinCheck">
                 <input name="terms_consent" value="agree" type="checkbox" required />
                 <span>홈페이지 이용약관에 동의합니다. <b>(필수)</b></span>
               </label>
-              <div className="joinDataNotice">
-                <h3>개인정보 수집·이용 안내</h3>
-                <dl>
-                  {signupDataNotice.map(([label, text]) => (
-                    <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
-                  ))}
-                </dl>
+              <SignupPolicy title="개인정보 수집·이용 안내 보기" entries={signupDataNotice}>
                 <Link href="/privacy" target="_blank" rel="noopener noreferrer">개인정보 처리 안내 (새 탭)</Link>
-              </div>
+              </SignupPolicy>
               <label className="joinCheck">
                 <input name="privacy_consent" value="agree" type="checkbox" required />
                 <span>개인정보 수집·이용에 동의합니다. <b>(필수)</b></span>
