@@ -2,10 +2,11 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, MessagesSquare, Pencil, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
+import { canIssueEventReceipt } from "../../lib/event-payment";
 import { logout, updateProfile } from "./actions";
 import { Empty, Field, Note, statusName } from "./ui";
-import DuesReceipt, { receiptDay } from "./receipt/dues-receipt";
-import DuesReceiptDialog from "./receipt/dues-receipt-dialog";
+import { DuesReceipt, EventReceipt, receiptDay } from "./receipt/payment-receipt";
+import MemberRecordDialog from "./receipt/member-record-dialog";
 import "./dashboard.css";
 
 export const metadata = { title: "마이페이지" };
@@ -77,24 +78,58 @@ function DashboardPanel({ title, href, children }) {
   );
 }
 
-function RegistrationRows({ rows }) {
+function RegistrationDetails({ row, member, paymentStatus }) {
+  const fields = [
+    ["신청자", member.name],
+    ["대회 일정", dateKR(row.starts_at)],
+    ["등록 일시", dateKR(row.created_at) + " (한국 시간)"],
+    ["신청 상태", statusName[row.status]],
+    ["등록비", row.fee === 0 ? "무료" : money(row.fee)],
+    ["납부 상태", paymentStatus],
+  ];
+  if (row.paid_at) fields.push(["입금 확인일", receiptDay(row.paid_at)]);
+  return (
+    <section className="paymentReceipt" aria-label="등록 상세 정보">
+      <h2>{row.title}</h2>
+      <dl>
+        {fields.map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function RegistrationRows({ rows, member }) {
   if (!rows.length) return <Empty>신청한 학술대회가 없습니다.</Empty>;
   return (
     <ul className="memberHistory">
-      {rows.map((row) => (
-        <li key={row.id}>
-          <div>
-            <Link className="memberRecordTitle" href={"/member/events/" + row.event_id}>{row.title}</Link>
-            <p>{dateKR(row.starts_at)} · {row.fee === 0 ? "무료" : row.paid_at ? "입금 확인" : "등록비 " + money(row.fee)}</p>
-            {row.status === "registered" && row.paid_at && (
-              <div className="memberReceiptLinks">
-                <Link href={"/member/receipt/event/" + row.id}>등록비 납부확인서</Link>
-              </div>
-            )}
-          </div>
-          <span className="memberStatus" data-status={row.status}>{statusName[row.status]}</span>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const hasReceipt = canIssueEventReceipt(row);
+        const unpaid = row.status === "registered" && row.fee > 0 && !row.paid_at;
+        const paymentStatus = row.status !== "registered" ? "해당 없음" : row.fee === 0 ? "무료" : unpaid ? "입금 전" : "입금 확인";
+        const status = row.status === "registered" ? paymentStatus : statusName[row.status];
+        const receiptUnavailable = hasReceipt ? undefined : unpaid
+          ? "입금이 확인되면 영수증을 출력할 수 있습니다."
+          : row.status === "registered" && row.fee === 0 ? "무료 등록은 납부 영수증이 발급되지 않습니다."
+            : "이 신청 건에 발급된 영수증이 없습니다.";
+        return (
+          <li key={row.id} className="memberRegistrationRow">
+            <div>
+              <Link className="memberRecordTitle" href={"/member/events/" + row.event_id}>{row.title}</Link>
+              <p>{dateKR(row.starts_at)}{row.fee > 0 && " · 등록비 " + money(row.fee)}</p>
+            </div>
+            <div className="memberRegistrationActions">
+              <span className="memberStatus" data-status={unpaid ? "waiting" : row.status}>{status}</span>
+              <MemberRecordDialog
+                registration={<RegistrationDetails row={row} member={member} paymentStatus={paymentStatus} />}
+                receipt={hasReceipt ? <EventReceipt member={member} payment={row} /> : null}
+                receiptUnavailable={receiptUnavailable}
+              />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -106,7 +141,7 @@ function PaymentRows({ rows, member }) {
       {rows.map((row) => (
         <li key={row.id}>
           <div><strong className="memberRecordTitle">{row.year}년 연회비{row.is_test ? " (테스트)" : ""}</strong><p>{money(row.amount)} · {receiptDay(row.paid_at)}</p></div>
-          <DuesReceiptDialog><DuesReceipt member={member} payment={row} /></DuesReceiptDialog>
+          <MemberRecordDialog receipt={<DuesReceipt member={member} payment={row} />} />
         </li>
       ))}
     </ul>
@@ -135,7 +170,7 @@ function Dashboard({ registrations, dues, year, member }) {
           href={views.registrations.href} icon={CalendarDays} />
       </div>
       <DashboardPanel title="최근 학술대회 등록" href={views.registrations.href}>
-        <RegistrationRows rows={registrations.slice(0, 4)} />
+        <RegistrationRows rows={registrations.slice(0, 4)} member={member} />
       </DashboardPanel>
       <DashboardPanel title="최근 연회비 납부" href={views.dues.href}>
         <PaymentRows rows={dues.slice(0, 3)} member={member} />
@@ -216,7 +251,7 @@ export default async function MyPage({ searchParams }) {
   const view = typeof requested === "string" && Object.hasOwn(views, requested) ? requested : "dashboard";
   const year = koreaYear();
   const memberId = member.id;
-  const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,e.title,e.starts_at
+  const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,r.created_at,e.title,e.starts_at,e.is_test
     FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.member_id=? ORDER BY e.starts_at DESC`).bind(memberId);
   const duesQuery = DB.prepare("SELECT id,year,amount,paid_at,confirmed_at,is_test FROM dues WHERE member_id=? ORDER BY year DESC").bind(memberId);
   let content;
@@ -226,7 +261,7 @@ export default async function MyPage({ searchParams }) {
       FROM members WHERE id=?`).bind(memberId).first() ?? {};
     content = view === "profile" ? <ProfileDetails member={member} profile={profile} /> : <ProfileEdit member={member} profile={profile} />;
   } else if (view === "registrations") {
-    content = <DashboardPanel title="전체 등록 내역"><RegistrationRows rows={(await registrationQuery.all()).results} /></DashboardPanel>;
+    content = <DashboardPanel title="전체 등록 내역"><RegistrationRows rows={(await registrationQuery.all()).results} member={member} /></DashboardPanel>;
   } else if (view === "dues") {
     content = <DashboardPanel title="연도별 납부 내역"><PaymentRows rows={(await duesQuery.all()).results} member={member} /></DashboardPanel>;
   } else if (view === "posts") {

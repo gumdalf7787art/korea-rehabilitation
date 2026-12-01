@@ -100,15 +100,17 @@
   color: var(--accent);
   font-size: 13px;
 }
-.memberWorkspace .memberReceiptLink:hover { background: var(--brand-hover); }
+.memberWorkspace .memberReceiptLink:hover:not(:disabled) { background: var(--brand-hover); }
+.memberWorkspace .memberReceiptLink:disabled { color: var(--muted); background: var(--surface); cursor: default; }
 .memberHistory { padding: 0; list-style: none; margin: 0; }
 .memberHistory li { display: flex; align-items: start; justify-content: space-between; gap: 8px 14px; padding: 13px 0; border-top: 1px solid var(--line); }
 .memberHistory li:last-child { padding-bottom: 0; }
 .memberHistory li > div { min-width: 0; }
 .memberHistory p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .memberWorkspace .memberRecordTitle { color: var(--brand-deep); font-weight: 650; overflow-wrap: anywhere; }
-.memberReceiptLinks { display: flex; flex-wrap: wrap; gap: 7px 13px; margin-top: 7px; font-size: 13px; }
-.memberReceiptLinks a:hover, .memberHistory a:hover { text-decoration: underline; }
+.memberHistory .memberRegistrationRow { flex-wrap: wrap; align-items: center; }
+.memberRegistrationActions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.memberHistory a:hover { text-decoration: underline; }
 .memberStatus { flex: none; border-radius: 20px; padding: 4px 9px; color: var(--muted); background: var(--surface); font-size: 12px; }
 .memberStatus[data-status="registered"] { background: var(--brand-tint); color: var(--accent); }
 .memberStatus[data-status="waiting"] { background: #fcf0d9; color: #79551b; }
@@ -138,4 +140,6 @@
   .memberWorkspace .memberNavLink { gap: 6px; padding-inline: 7px; }
   .memberWorkspace .memberProfile, .memberEditFields { grid-template-columns: 1fr; }
   .memberHistory li { flex-wrap: wrap; }
+  .memberRegistrationRow > :first-child { width: 100%; }
+  .memberRegistrationActions { margin-inline-start: 0; }
 }
