@@ -1024,7 +1024,7 @@ input {
 }
 
 html { scrollbar-gutter: stable; }
-.siteHeader { --nav-columns: minmax(184px, 1.12fr) minmax(0, 4fr) minmax(150px, .95fr); }
+.siteHeader { --nav-columns: minmax(184px, 1.12fr) minmax(0, 4fr) minmax(184px, .95fr); }
 .siteHeader.menuOpen { background: rgb(5 32 46 / 92%); }
 .siteHeader .headInside, .megaInside {
   display: grid;
@@ -1044,6 +1044,27 @@ html { scrollbar-gutter: stable; }
 }
 .desktopNav button:hover, .megaColumn a:hover { color: var(--brand-light); }
 .headTools { justify-self: end; white-space: nowrap; }
+.headAccountLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  font-size: 13px;
+  font-weight: 650;
+}
+.headAccountLinks a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding-inline: 8px;
+}
+.headAccountLinks .headJoinLink {
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 100px;
+  padding-inline: 13px;
+}
+.headAccountLinks a:hover { color: var(--brand-light); }
 .megaPanel {
   display: grid; grid-template-rows: 0fr; visibility: hidden;
   transition: grid-template-rows .28s ease, visibility 0s .28s;
@@ -1087,7 +1108,15 @@ html { scrollbar-gutter: stable; }
   .megaColumn strong { display: block; margin-bottom: 4px; font-size: calc(1em - 2pt); }
   .megaColumn a { font-size: calc(14px - 2pt); }
 }
-@media (max-width: 600px) { .megaInside { width: calc(100% - 36px); } }
+@media (max-width: 600px) {
+  .megaInside { width: calc(100% - 36px); }
+  .headInside:has(.headAccountLinks) { gap: 8px; }
+  .headInside:has(.headAccountLinks) .brand img { width: clamp(90px, 29vw, 145px); }
+  .headTools:has(.headAccountLinks) > .iconButton { width: 30px; }
+  .headAccountLinks { gap: 4px; font-size: 12px; }
+  .headAccountLinks a { padding-inline: 4px; }
+  .headAccountLinks .headJoinLink { padding-inline: 7px; }
+}
 @media (prefers-reduced-motion: reduce) { .megaPanel { transition: none; } }
 @media print { .subHero, .megaPanel { display: none; } }@media (min-width: 601px) {
   .siteHeader .memberButton { width: 122px; }

@@ -60,9 +60,16 @@ export default function Header({ signedIn, sectionLinks }) {
         </nav>
         <div className="headTools">
           <Link aria-label="통합검색" href="/search" className="iconButton"><Search /></Link>
-          <Link href="/member" className="memberButton" aria-label={signedIn ? "내 정보" : "회원 로그인"}>
-            <UserRound size={17} /><span>{signedIn ? "내 정보" : "회원 로그인"}</span>
-          </Link>
+          {signedIn ? (
+            <Link href="/member" className="memberButton" aria-label="내 정보">
+              <UserRound size={17} aria-hidden="true" /><span>내 정보</span>
+            </Link>
+          ) : (
+            <div className="headAccountLinks">
+              <Link href="/member/login">로그인</Link>
+              <Link href="/member/join" className="headJoinLink">회원가입</Link>
+            </div>
+          )}
           <button
             className="mobileSwitch iconButton" aria-label={open ? "메뉴 닫기" : "전체 메뉴"}
             aria-expanded={open} aria-controls="allMenus" onClick={e => { opener.current=e.currentTarget; setOpen(!open); }}>
