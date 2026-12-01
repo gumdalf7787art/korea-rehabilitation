@@ -66,8 +66,8 @@ export default function Header({ signedIn, sectionLinks }) {
             </Link>
           ) : (
             <div className="headAccountLinks">
-              <Link href="/member/login">로그인</Link>
-              <Link href="/member/join" className="headJoinLink">회원가입</Link>
+              <a href="/member/login">로그인</a>
+              <a href="/member/join" className="headJoinLink">회원가입</a>
             </div>
           )}
           <button

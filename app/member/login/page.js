@@ -39,7 +39,7 @@ export default async function Login({ searchParams }) {
         <button>로그인</button>
       </form>
       <div className="actions">
-        <Link href="/member/join">회원가입</Link>
+        <a href="/member/join">회원가입</a>
         <Link href={alternative}>{legacy ? "아이디로 로그인" : "기존 이메일 계정 로그인"}</Link>
         <a href="tel:15994897">계정 문의 1599-4897</a>
       </div>

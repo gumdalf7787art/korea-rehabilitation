@@ -141,7 +141,7 @@ export default async function Join({ searchParams }) {
           </div>
         </section>
         <div className="joinActions">
-          <p>이미 계정이 있으신가요? <Link href="/member/login">로그인</Link></p>
+          <p>이미 계정이 있으신가요? <a href="/member/login">로그인</a></p>
           <button type="submit">가입하기</button>
         </div>
       </JoinForm>
