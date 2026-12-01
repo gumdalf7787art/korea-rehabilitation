@@ -1,37 +1,45 @@
 "use client";
 
-function validatePassword(form) {
-  const password = form.elements.namedItem("password");
-  const confirmation = form.elements.namedItem("password_confirmation");
-  confirmation.setCustomValidity(confirmation.value && confirmation.value !== password.value
-    ? "비밀번호와 비밀번호 확인이 일치하지 않습니다."
-    : "");
-  return confirmation;
+import { isSignupEmail, isSignupPassword, signupPasswordHint } from "../../../lib/member-consent";
+
+function updateValidity(input, valid, message) {
+  const invalid = Boolean(input.value) && !valid;
+  input.setCustomValidity(invalid ? message : "");
+  input.dataset.validation = invalid ? "invalid" : input.value ? "valid" : "";
+  if (invalid) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+function validateAccountFields(form) {
+  const { email, password, password_confirmation: confirmation } = form.elements;
+  updateValidity(email, isSignupEmail(email.value), "이메일 형식을 확인해 주세요.");
+  updateValidity(password, isSignupPassword(password.value), signupPasswordHint);
+  updateValidity(confirmation, confirmation.value === password.value, "비밀번호가 일치하지 않습니다.");
 }
 
 function updateConditionalFields(form, changed) {
-  const { membership_type: type, license, specialist_number: specialist } = form.elements;
+  const { profession: type, license, specialist_number: specialist } = form.elements;
   const hasLicense = Boolean(license.value.trim());
-  if (!hasLicense && (changed === "license" || changed === "submit")) type.value = "general";
-  if (hasLicense && changed === "license" && type.value === "general") type.value = "";
-  type.setCustomValidity(hasLicense && type.value === "general"
-    ? "의사면허번호를 입력한 경우 정회원 또는 준회원을 선택해 주세요."
+  if (!hasLicense && (changed === "license" || changed === "submit")) type.value = "non_physician";
+  if (hasLicense && changed === "license" && type.value === "non_physician") type.value = "";
+  type.setCustomValidity(hasLicense && type.value === "non_physician"
+    ? "의사면허번호를 입력한 경우 해당하는 의사 직군을 선택해 주세요."
     : "");
-  specialist.required = hasLicense && type.value === "regular";
+  specialist.required = hasLicense && type.value === "rehab";
 }
 
 export default function JoinForm({ action, children }) {
   return (
     <form className="joinForm" action={action}
       onInput={(event) => {
-        if (["password", "password_confirmation"].includes(event.target.name))
-          validatePassword(event.currentTarget);
-        if (["membership_type", "license"].includes(event.target.name))
+        if (["email", "password", "password_confirmation"].includes(event.target.name))
+          validateAccountFields(event.currentTarget);
+        if (["profession", "license"].includes(event.target.name))
           updateConditionalFields(event.currentTarget, event.target.name);
       }}
       onSubmit={(event) => {
         updateConditionalFields(event.currentTarget, "submit");
-        validatePassword(event.currentTarget);
+        validateAccountFields(event.currentTarget);
         if (!event.currentTarget.reportValidity()) event.preventDefault();
       }}>
       {children}

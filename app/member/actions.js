@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signupConsentVersion, signupMemberTypes, signupMinPasswordLength } from "../../lib/member-consent";
+import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions } from "../../lib/member-consent";
 import {
   allowedAttempt,
   checkPassword,
@@ -20,10 +20,20 @@ import {
   withNote,
 } from "../../lib/portal";
 
+export async function checkUsernameAvailability(value) {
+  if (typeof value !== "string" || !isSignupUsername(value.trim())) return "invalid";
+  const { DB } = await portalEnv();
+  const ip = (await headers()).get("cf-connecting-ip") || "local";
+  if (!(await allowedAttempt(DB, "signup-username", ip, 40))) return "rate";
+  const account = await DB.prepare("SELECT 1 FROM members WHERE username=?").bind(value.trim().toLowerCase()).first();
+  return account ? "taken" : "available";
+}
+
 export async function join(form) {
   if (form.get("consent_version") !== signupConsentVersion)
     withNote("/member/join", "consentChanged");
   const name = fields(form, "name"),
+    username = fields(form, "username").toLowerCase(),
     email = fields(form, "email").toLowerCase(),
     nickname = fields(form, "nickname"),
     organization = fields(form, "organization"),
@@ -31,8 +41,9 @@ export async function join(form) {
     medicalSchool = fields(form, "medical_school"),
     trainingHospital = fields(form, "training_hospital");
   const license = fields(form, "license");
-  const memberType = license ? fields(form, "membership_type") : "general";
   const isPhysician = Boolean(license);
+  const profession = isPhysician ? fields(form, "profession") : "non_physician";
+  const memberType = Object.hasOwn(signupProfessions, profession) ? signupProfessions[profession].memberType : null;
   const specialist = isPhysician ? fields(form, "specialist_number") : "";
   const emailOptIn = form.get("email_opt_in") === "agree";
   const smsOptIn = form.get("sms_opt_in") === "agree";
@@ -47,17 +58,16 @@ export async function join(form) {
     hospitalAddress.length > 240 ||
     medicalSchool.length > 120 ||
     trainingHospital.length > 120 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    email.length > 254 ||
-    password.length < signupMinPasswordLength ||
-    password.length > 128 ||
+    !isSignupEmail(email) ||
+    !isSignupPassword(password) ||
     form.get("terms_consent") !== "agree" ||
     form.get("privacy_consent") !== "agree"
   )
     withNote("/member/join", "invalid");
+  if (!isSignupUsername(username)) withNote("/member/join", "usernameInvalid");
   if (password !== form.get("password_confirmation"))
     withNote("/member/join", "passwordMismatch");
-  if (!Object.hasOwn(signupMemberTypes, memberType) || (isPhysician && memberType === "general"))
+  if (!memberType || (isPhysician && memberType === "general"))
     withNote("/member/join", "memberTypeRequired");
   if ((isPhysician && !/^\d{1,10}$/.test(license)) ||
     ((memberType === "regular" || specialist) && !/^\d{1,20}$/.test(specialist)))
@@ -75,8 +85,8 @@ export async function join(form) {
   const result = await DB.prepare(
     `INSERT INTO members(id,email,name,organization,license_number,password_hash,consent_at,created_at,
       signup_consent_version,nickname,membership_type,specialist_number,hospital_address,medical_school,
-      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
+      training_hospital,mobile_phone,email_opt_in_at,sms_opt_in_at,username,profession)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
   )
     .bind(
       memberId,
@@ -97,30 +107,37 @@ export async function join(form) {
       phone,
       emailOptIn ? now : null,
       smsOptIn ? now : null,
+      username,
+      profession,
     )
     .run();
-  if (!result.meta.changes) withNote("/member/join", "duplicate");
+  if (!result.meta.changes) {
+    const account = await DB.prepare("SELECT 1 FROM members WHERE username=?").bind(username).first();
+    withNote("/member/join", account ? "usernameTaken" : "duplicate");
+  }
   await createSession(DB, memberId);
   redirect("/member?note=joined");
 }
 export async function login(form) {
-  const email = fields(form, "email").toLowerCase(),
+  const legacy = form.get("legacy") === "1";
+  const identifier = fields(form, legacy ? "email" : "username").toLowerCase(),
     password = String(form.get("password") ?? "");
   const next = safeNext(fields(form, "next"));
-  const back = "/member/login?next=" + encodeURIComponent(next);
-  if (!email || email.length > 254 || !password || password.length > 128)
+  const back = "/member/login?" + new URLSearchParams({ next, ...(legacy ? { legacy: "1" } : {}) });
+  if (!(legacy ? identifier && identifier.length <= 254 : isSignupUsername(identifier)) || !password || password.length > 128)
     withNote(back, "credentials");
   const { DB } = await portalEnv();
   const ip = (await headers()).get("cf-connecting-ip") || "local";
   if (
     !(await allowedAttempt(DB, "login-ip", ip, 80)) ||
-    !(await allowedAttempt(DB, "login-account", email, 12))
+    !(await allowedAttempt(DB, "login-account", identifier, 12))
   )
     withNote(back, "rate");
   const member = await DB.prepare(
-    "SELECT id,password_hash FROM members WHERE email=?",
+    legacy ? "SELECT id,password_hash FROM members WHERE email=? AND username IS NULL"
+      : "SELECT id,password_hash FROM members WHERE username=?",
   )
-    .bind(email)
+    .bind(identifier)
     .first();
   const valid = await checkPassword(
     password,

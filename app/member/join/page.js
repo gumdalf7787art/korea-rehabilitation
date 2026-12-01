@@ -2,10 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { currentMember } from "../../../lib/portal";
-import { signupConsentVersion, signupDataNotice, signupMemberTypes, signupMinPasswordLength, signupNotificationNotice, signupProfileNotice, signupTerms } from "../../../lib/member-consent";
+import { signupConsentVersion, signupDataNotice, signupMinPasswordLength, signupNotificationNotice, signupPasswordHint, signupProfileNotice, signupProfessions, signupTerms } from "../../../lib/member-consent";
 import { join } from "../actions";
 import { Field, Note } from "../ui";
 import JoinForm from "./join-form";
+import UsernameField from "./username-field";
 import "./join.css";
 
 export const metadata = { title: "회원가입" };
@@ -16,6 +17,16 @@ function RequiredMark() {
 
 function RequiredField({ title, ...props }) {
   return <Field title={<span>{title} <RequiredMark /></span>} required {...props} />;
+}
+
+function LiveRequiredField({ title, name, error, descriptionId, ...props }) {
+  const errorId = `join-${name}-error`;
+  return (
+    <RequiredField title={title}>
+      <input name={name} required aria-describedby={[descriptionId, errorId].filter(Boolean).join(" ")} {...props} />
+      <small className="joinLiveError" id={errorId}>{error}</small>
+    </RequiredField>
+  );
 }
 
 function SignupPolicy({ title, entries, children }) {
@@ -53,14 +64,18 @@ export default async function Join({ searchParams }) {
         <section className="joinSection" aria-labelledby="join-account">
           <h2 id="join-account">계정 정보</h2>
           <div className="joinFields">
+            <UsernameField />
             <RequiredField title="이름" name="name" maxLength={50} autoComplete="name" />
             <RequiredField title="닉네임" name="nickname" maxLength={30} autoComplete="nickname" />
-            <RequiredField title="로그인 이메일" name="email" type="email" maxLength={254} autoComplete="email" />
+            <LiveRequiredField title="연락용 이메일" name="email" type="email" maxLength={254} autoComplete="email"
+              error="이메일 주소 형식을 확인해 주세요. 예: name@example.com" />
             <RequiredField title="휴대폰 번호" name="mobile_phone" type="tel" maxLength={20} autoComplete="tel-national" placeholder="010-1234-5678" />
-            <RequiredField title="비밀번호" name="password" type="password" minLength={signupMinPasswordLength} maxLength={128} autoComplete="new-password" aria-describedby="join-password-help" />
-            <RequiredField title="비밀번호 확인" name="password_confirmation" type="password" minLength={signupMinPasswordLength} maxLength={128} autoComplete="new-password" />
+            <LiveRequiredField title="비밀번호" name="password" type="password" minLength={signupMinPasswordLength} maxLength={128}
+              autoComplete="new-password" descriptionId="join-password-help" error="영문과 숫자를 포함해 8자 이상 입력해 주세요." />
+            <LiveRequiredField title="비밀번호 확인" name="password_confirmation" type="password" minLength={signupMinPasswordLength} maxLength={128}
+              autoComplete="new-password" error="비밀번호가 일치하지 않습니다." />
           </div>
-          <p className="joinHelp" id="join-password-help">비밀번호는 {signupMinPasswordLength}자 이상 입력해 주세요.</p>
+          <p className="joinHelp" id="join-password-help">{signupPasswordHint}</p>
         </section>
         <section className="joinSection" aria-labelledby="join-membership">
           <h2 id="join-membership">회원 분류 및 면허</h2>
@@ -68,14 +83,14 @@ export default async function Join({ searchParams }) {
             <Field title={<span>의사면허번호 <span className="joinQualifier">의사는 필수</span></span>} name="license" pattern="[0-9]{1,10}" maxLength={10} inputMode="numeric" aria-describedby="join-license-help" />
             <label className="field">
               <span>회원 분류 <RequiredMark /></span>
-              <select name="membership_type" required defaultValue="general" aria-describedby="join-license-help">
+              <select name="profession" required defaultValue="non_physician" aria-describedby="join-license-help">
                 <option value="" disabled>회원 분류를 선택해 주세요</option>
-                {Object.entries(signupMemberTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {Object.entries(signupProfessions).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <Field title={<span>전문의 번호 <span className="joinQualifier">정회원만 필수</span></span>} name="specialist_number" pattern="[0-9]{1,20}" maxLength={20} inputMode="numeric" aria-describedby="join-license-help" />
+            <Field title={<span>전문의 번호 <span className="joinQualifier">재활의학과 전문의 필수</span></span>} name="specialist_number" pattern="[0-9]{1,20}" maxLength={20} inputMode="numeric" aria-describedby="join-license-help" />
           </div>
-          <p className="joinHelp" id="join-license-help">의사면허번호를 비워 두면 일반회원으로 가입됩니다.</p>
+          <p className="joinHelp" id="join-license-help">의사면허번호를 비워 두면 비의사로 가입됩니다.</p>
         </section>
         <section className="joinSection" aria-labelledby="join-affiliation">
           <h2 id="join-affiliation">병원 및 수련 정보 <small>(선택)</small></h2>
@@ -92,11 +107,11 @@ export default async function Join({ searchParams }) {
           <p className="joinHelp" id="join-notification-help">{signupNotificationNotice}</p>
           <div className="joinChoices">
             <label className="joinCheck">
-              <input name="email_opt_in" value="agree" type="checkbox" aria-describedby="join-notification-help" />
+              <input name="email_opt_in" value="agree" type="checkbox" defaultChecked aria-describedby="join-notification-help" />
               <span>이메일 받기</span>
             </label>
             <label className="joinCheck">
-              <input name="sms_opt_in" value="agree" type="checkbox" aria-describedby="join-notification-help" />
+              <input name="sms_opt_in" value="agree" type="checkbox" defaultChecked aria-describedby="join-notification-help" />
               <span>SMS 받기</span>
             </label>
           </div>

@@ -9,7 +9,7 @@ import {
 } from "../../lib/portal";
 import { Empty, Field, Frame, Note, statusName } from "../member/ui";
 import { confirmMemberDues, confirmRegistration, respond, upload } from "./actions";
-import { signupMemberTypes } from "../../lib/member-consent";
+import { memberProfessionLabel } from "../../lib/member-consent";
 import EventForm from "./event-form";
 const tabs = {
   members: "회원·연회비",
@@ -32,7 +32,7 @@ function Pager({ page, more, tab, query }) {
 async function Members({ db, off, query }) {
   const list = await db
     .prepare(
-      "SELECT id,name,email,organization,nickname,membership_type,CASE WHEN membership_type='general' THEN NULL ELSE license_number END AS license_number FROM members WHERE instr(lower(name||' '||email||' '||organization),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
+      "SELECT id,name,email,username,organization,nickname,membership_type,profession,CASE WHEN membership_type='general' THEN NULL ELSE license_number END AS license_number FROM members WHERE instr(lower(name||' '||email||' '||organization||' '||coalesce(username,'')),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
     )
     .bind(query, per + 1, off)
     .all();
@@ -42,7 +42,7 @@ async function Members({ db, off, query }) {
         <h2>가입 회원·연회비 확인</h2>
         <form>
           <input type="hidden" name="tab" value="members" />
-          <Field title="회원 이름·소속·이메일" name="q" defaultValue={query} />
+          <Field title="회원 이름·아이디·소속·이메일" name="q" defaultValue={query} />
           <button>회원 검색</button>
         </form>
         <p className="muted">
@@ -54,10 +54,10 @@ async function Members({ db, off, query }) {
               <li key={m.id}>
                 <details>
                   <summary>
-                    {[m.name, m.organization, signupMemberTypes[m.membership_type]].filter(Boolean).join(" · ")}
+                    {[m.name, m.organization, memberProfessionLabel(m)].filter(Boolean).join(" · ")}
                   </summary>
                   <p>
-                    {[m.email, m.nickname && "닉네임 " + m.nickname, m.license_number && "면허 " + m.license_number].filter(Boolean).join(" · ")}
+                    {[m.username && "아이디 " + m.username, m.email, m.nickname && "닉네임 " + m.nickname, m.license_number && "면허 " + m.license_number].filter(Boolean).join(" · ")}
                   </p>
                   <form action={confirmMemberDues} className="stack">
                     <input type="hidden" name="member" value={m.id} />

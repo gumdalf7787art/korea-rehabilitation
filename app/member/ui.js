@@ -20,9 +20,11 @@ const notes = {
   passwordMismatch: "비밀번호와 비밀번호 확인이 일치하지 않습니다.",
   consentChanged: "가입 안내가 변경되었습니다. 최신 약관과 개인정보 안내를 확인해 주세요.",
   licenseRequired: "회원 분류에 맞는 면허번호를 숫자로 입력해 주세요.",
-  memberTypeRequired: "의사면허번호를 입력한 경우 정회원 또는 준회원을 선택해 주세요.",
+  memberTypeRequired: "의사면허번호를 입력한 경우 해당하는 의사 직군을 선택해 주세요.",
+  usernameInvalid: "영문으로 시작하는 4~24자의 영문, 숫자, 밑줄을 입력해 주세요.",
+  usernameTaken: "이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.",
   phoneRequired: "올바른 휴대폰 번호를 입력해 주세요.",
-  credentials: "이메일 또는 비밀번호를 확인해 주세요.",
+  credentials: "로그인 정보와 비밀번호를 확인해 주세요.",
   rate: "요청이 많습니다. 15분 후 다시 시도해 주세요.",
   duplicate:
     "등록 정보를 확인해 주세요. 기존 회원이거나 가입에 어려움이 있으면 사무국에 문의해 주세요.",

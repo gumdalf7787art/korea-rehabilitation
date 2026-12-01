@@ -9,7 +9,7 @@ import {
 } from "../../lib/portal";
 import { logout } from "./actions";
 import { Empty, Frame, Note, statusName } from "./ui";
-import { signupMemberTypes } from "../../lib/member-consent";
+import { memberProfessionLabel } from "../../lib/member-consent";
 export const metadata = { title: "마이페이지" };
 export default async function MyPage({ searchParams }) {
   const m = await requireMember(),
@@ -29,6 +29,7 @@ export default async function MyPage({ searchParams }) {
     ).bind(m.id, Number(qualified(m))),
   ]);
   const current = payments.results.find((x) => x.year === koreaYear());
+  const professionLabel = memberProfessionLabel(m);
   return (
     <Frame
       title={m.name + " 회원님"}
@@ -40,7 +41,8 @@ export default async function MyPage({ searchParams }) {
           <h2>회원 정보</h2>
           <span className="pill">가입 완료</span>
           {m.nickname && <p>닉네임 {m.nickname}</p>}
-          {m.membership_type && <p>회원 분류 {signupMemberTypes[m.membership_type]}</p>}
+          {m.username && <p>아이디 {m.username}</p>}
+          {professionLabel && <p>회원 분류 {professionLabel}</p>}
           <p>
             {qualified(m)
               ? "정회원 교육 자료와 법률상담을 이용할 수 있습니다."

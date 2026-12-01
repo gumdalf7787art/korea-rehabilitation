@@ -34,6 +34,17 @@
 .joinFields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.joinFullField { grid-column: 1 / -1; }
+.joinUsername label { display: block; font-size: 15px; font-weight: 650; margin-bottom: 6px; }
+.joinUsernameInput { display: flex; gap: 8px; align-items: stretch; }
+.joinUsernameInput button { flex: none; border-radius: 9px; white-space: nowrap; padding-inline: 14px; }
+.joinUsernameInput button:disabled { cursor: wait; opacity: 0.65; }
+.joinLiveError { display: none; font-size: 13px; font-weight: 400; }
+.joinPage input[data-validation="invalid"], .joinPage input[aria-invalid="true"] { color: #a52a34; border-color: #a52a34; }
+.joinPage input[data-validation="valid"] { color: #17191b; }
+.joinPage input[data-validation="invalid"] + .joinLiveError { display: block; }
+.joinLiveError, .joinUsername [data-status="invalid"], .joinUsername [data-status="taken"], .joinUsername [data-status="rate"], .joinUsername [data-status="error"] { color: #a52a34; }
+.joinUsername [data-status="available"] { color: var(--accent); }
 .joinSection h2 small { color: var(--muted); font-size: 13px; font-weight: 550; }
 .joinRequired { color: #bb303a; font-weight: 750; }
 .joinQualifier { color: #a52a34; font-size: 12px; font-weight: 600; margin-inline-start: 4px; }
