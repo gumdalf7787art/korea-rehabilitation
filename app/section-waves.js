@@ -18,9 +18,9 @@ export default function SectionWaves() {
       const { width, height } = element;
       context.clearRect(0, 0, width, height);
       const light = context.createLinearGradient(0, 0, width, 0);
-      light.addColorStop(0, "#139db960");
-      light.addColorStop(.48, "#139db91f");
-      light.addColorStop(1, "#86faffb0");
+      light.addColorStop(0, "#7394c468");
+      light.addColorStop(.48, "#7394c428");
+      light.addColorStop(1, "#acc9ef9c");
       context.strokeStyle = light;
       context.lineWidth = Math.max(1, width / 1500);
 

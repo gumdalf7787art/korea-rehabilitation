@@ -66,7 +66,7 @@ export default function HomeNews({ items }) {
   return (
     <section className="homeNews" aria-labelledby="homeNewsTitle">
       <div className="homeNewsIntro">
-        <h2 id="homeNewsTitle">재활의학과의사회<br />최근 소식</h2>
+        <h2 id="homeNewsTitle"><span>재활의학과 의사회</span><br />최근 소식</h2>
         <div className="homeNewsFilters" role="group" aria-label="소식 카테고리">
           {Object.entries(categories).map(([key, { label }]) => (
             <button key={key} type="button" aria-pressed={key === category} onClick={() => setCategory(key)}>{label}</button>
