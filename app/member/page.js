@@ -122,7 +122,7 @@ function RegistrationRows({ rows, member }) {
               <Link className="memberRecordTitle" href={"/member/events/" + row.event_id}>{row.title}</Link>
               <p>{dateKR(row.starts_at)}{row.fee > 0 && " · 등록비 " + money(row.fee)}</p>
             </div>
-            <div className="memberRegistrationActions">
+            <div className="memberRecordActions">
               <span className="memberStatus" data-status={unpaid ? "waiting" : row.status}>{status}</span>
               <MemberRecordDialog
                 registration={<RegistrationDetails row={row} member={member} registrationStatus={registrationStatus} paymentStatus={paymentStatus} />}
@@ -138,15 +138,24 @@ function RegistrationRows({ rows, member }) {
 }
 
 function PaymentRows({ rows, member }) {
-  if (!rows.length) return <Empty>확인된 연회비 납부 내역이 없습니다.</Empty>;
+  if (!rows.length) return <Empty>연회비 내역이 없습니다.</Empty>;
   return (
     <ul className="memberHistory">
-      {rows.map((row) => (
-        <li key={row.id}>
-          <div><strong className="memberRecordTitle">{row.year}년 연회비{row.is_test ? " (테스트)" : ""}</strong><p>{money(row.amount)} · {receiptDay(row.paid_at)}</p></div>
-          <MemberRecordDialog receipt={<DuesReceipt member={member} payment={row} />} />
-        </li>
-      ))}
+      {rows.map((row) => {
+        const paid = Boolean(row.paid_at);
+        return (
+          <li key={row.year} className="memberPaymentRow">
+            <div>
+              <strong className="memberRecordTitle">{row.year}{paid ? "년 연회비" : "년도 연회비"}{row.is_test ? " (테스트)" : ""}</strong>
+              {paid && <p>{money(row.amount)} · {receiptDay(row.paid_at)}</p>}
+            </div>
+            <div className="memberRecordActions">
+              <span className="memberStatus" data-status={paid ? "registered" : "unpaid"}>{paid ? "납부 완료" : "미납부"}</span>
+              {paid && <MemberRecordDialog receipt={<DuesReceipt member={member} payment={row} />} />}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -164,18 +173,19 @@ function SummaryCard({ title, value, detail, href, icon: Icon, primary }) {
 function Dashboard({ registrations, dues, year, member }) {
   const registered = registrations.filter((row) => row.status === "registered");
   const currentDues = dues.find((row) => row.year === year);
+  const currentDuesStatus = currentDues?.paid_at ? "납부 완료" : currentDues ? "미납부" : "납부 내역 없음";
   return (
     <>
       <div className="memberSummaries">
-        <SummaryCard title={year + "년 연회비"} value={currentDues ? "납부 완료" : "납부 내역 없음"}
-          detail={currentDues ? money(currentDues.amount) + (currentDues.is_test ? " · 테스트" : "") : "연회비 내역 확인"} href={views.dues.href} icon={Wallet} primary />
+        <SummaryCard title={year + "년 연회비"} value={currentDuesStatus}
+          detail={currentDues?.paid_at ? money(currentDues.amount) + (currentDues.is_test ? " · 테스트" : "") : "연회비 내역 확인"} href={views.dues.href} icon={Wallet} primary />
         <SummaryCard title="학술대회 등록" value={registered.length + "건"} detail="등록 내역 확인"
           href={views.registrations.href} icon={CalendarDays} />
       </div>
       <DashboardPanel title="최근 학술대회 등록" href={views.registrations.href}>
         <RegistrationRows rows={registrations.slice(0, 4)} member={member} />
       </DashboardPanel>
-      <DashboardPanel title="최근 연회비 납부" href={views.dues.href}>
+      <DashboardPanel title="최근 연회비 내역" href={views.dues.href}>
         <PaymentRows rows={dues.slice(0, 3)} member={member} />
       </DashboardPanel>
     </>
@@ -256,7 +266,15 @@ export default async function MyPage({ searchParams }) {
   const memberId = member.id;
   const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,r.created_at,e.title,e.starts_at,e.is_test
     FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.member_id=? ORDER BY e.starts_at DESC`).bind(memberId);
-  const duesQuery = DB.prepare("SELECT id,year,amount,paid_at,confirmed_at,is_test FROM dues WHERE member_id=? ORDER BY year DESC").bind(memberId);
+  const duesQuery = DB.prepare(`
+    SELECT id,year,amount,paid_at,confirmed_at,is_test FROM dues WHERE member_id=?1
+    UNION ALL
+    SELECT NULL,u.year,NULL,NULL,NULL,0 FROM unpaid_dues u
+    WHERE u.member_id=?1 AND NOT EXISTS (
+      SELECT 1 FROM dues d WHERE d.member_id=u.member_id AND d.year=u.year
+    )
+    ORDER BY year DESC
+  `).bind(memberId);
   let content;
   if (view === "profile" || view === "edit") {
     const profile = await DB.prepare(`SELECT mobile_phone,hospital_address,medical_school,training_hospital,specialist_number,
