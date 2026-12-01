@@ -538,22 +538,22 @@ export default async function ContentPage({ params, searchParams }) {
   const parent =
     slug.length === 3 ? index.get("/" + slug.slice(0, 2).join("/")) : null;
   const board = slug.length === 3 && boardNames["/" + slug.slice(0, 2).join("/")];
-  const isBoardPost = Boolean(board && model.date);
+  const isBoardPost = Boolean(board && model.date && !model.program);
   const links = [...(model.links || [])];
-  if (model.source) links.push({ label: "공식 원문 보기", href: model.source });
+  if (model.source && !model.program) links.push({ label: "공식 원문 보기", href: model.source });
   return (
     <main className={isBoardPost ? "contentPage boardPost" : "contentPage"}>
       <div className="contentFrame">
         <Breadcrumbs section={section} model={model} parent={parent} />
         {isBoardPost ? <BoardPostTitle model={model} board={board} /> : <header className="contentTitle">
           <h1>{model.title}</h1>
-          <p>{model.description}</p>
+          {!model.program && <p>{model.description}</p>}
         </header>}
         {slug.length === 1 && section ? (
           <Overview section={section} />
         ) : (
           <div className="contentBody">
-            {model.group && !isBoardPost && (
+            {model.group && !isBoardPost && !model.program && (
               <div className="contentMeta">
                 <span>{model.group}</span>
                 {model.date && (
@@ -593,6 +593,17 @@ export default async function ContentPage({ params, searchParams }) {
                   <p>{answer}</p>
                 </details>
               ))}
+            {model.program && (
+              <section className="conferenceProgram" aria-labelledby="conference-program-title">
+                <h2 id="conference-program-title">학술대회 프로그램</h2>
+                <img src={model.program.image} width={model.program.width} height={model.program.height}
+                  alt={model.title + " 공식 프로그램"} />
+                <div className="contentActions">
+                  <Link href="/education/calendar">학술대회 목록</Link>
+                  <a href={model.program.image} download>프로그램 이미지 다운로드</a>
+                </div>
+              </section>
+            )}
             {(model.view || model.path === "/search") && (
               <Listing
                 model={

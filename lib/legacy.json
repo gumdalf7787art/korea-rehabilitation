@@ -7,8 +7,12 @@
       "venue": "세종대학교 광개토관 B2 컨벤션홀",
       "time": "09:00–16:00",
       "theme": "관리급여의 파고를 넘는 실전 재활의학",
-      "poster": "/media/program-2026-autumn.webp",
-      "posterOriginal": "https://www.rm.or.kr/files/_etc/etc/rm_0713.jpg"
+      "program": {
+        "image": "/media/conferences/8076-program.jpg",
+        "thumbnail": "/media/conferences/8076-cover.webp",
+        "width": 1875,
+        "height": 15348
+      }
     },
     {
       "title": "2026 춘계 학술대회 및 30주년 기념행사",
@@ -16,18 +20,36 @@
       "source": "https://www.rm.or.kr/?c=4/20&uid=7728",
       "venue": "롯데호텔 서울",
       "theme": "대한재활의학과의사회 30주년, 내일의 재활을 설계하다",
-      "poster": "/media/program-2026-spring.webp",
-      "posterOriginal": "https://www.rm.or.kr/files/2025/12/04/53ad352357ed1b9bae728d35dfc7e2b3103656.jpg"
+      "program": {
+        "image": "/media/conferences/7728-program.jpg",
+        "thumbnail": "/media/conferences/7728-cover.webp",
+        "width": 800,
+        "height": 7700
+      }
     },
     {
       "title": "2025 대한재활의학과의사회 추계 학술대회",
       "date": "2025-09-14",
-      "source": "https://www.rm.or.kr/?c=4/20&uid=7415"
+      "source": "https://www.rm.or.kr/?c=4/20&uid=7415",
+      "venue": "백범김구기념관 컨벤션홀 및 대회의실",
+      "program": {
+        "image": "/media/conferences/7415-program.jpg",
+        "thumbnail": "/media/conferences/7415-cover.webp",
+        "width": 800,
+        "height": 6092
+      }
     },
     {
       "title": "2025 대한재활의학과의사회 춘계 학술대회",
       "date": "2025-02-09",
-      "source": "https://www.rm.or.kr/?c=4/20&uid=6899"
+      "source": "https://www.rm.or.kr/?c=4/20&uid=6899",
+      "venue": "세종대학교 광개토관 지하 2층 컨벤션홀",
+      "program": {
+        "image": "/media/conferences/6899-program.jpg",
+        "thumbnail": "/media/conferences/6899-cover.webp",
+        "width": 800,
+        "height": 5730
+      }
     },
     {
       "title": "2024 대한재활의학과의사회 추계 학술대회",
