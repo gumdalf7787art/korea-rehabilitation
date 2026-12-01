@@ -46,29 +46,30 @@ export default async function Join({ searchParams }) {
           <section className="joinSection" aria-labelledby="join-account">
             <h2 id="join-account">계정 정보</h2>
             <div className="joinFields">
-              <Field title="이름" name="name" required maxLength={50} autoComplete="name" />
-              <Field title="닉네임" name="nickname" required maxLength={30} autoComplete="nickname" />
-              <Field title="로그인 이메일" name="email" type="email" required maxLength={254} autoComplete="email" />
+              <Field title="이름 (필수)" name="name" required maxLength={50} autoComplete="name" />
+              <Field title="닉네임 (필수)" name="nickname" required maxLength={30} autoComplete="nickname" />
+              <Field title="로그인 이메일 (필수)" name="email" type="email" required maxLength={254} autoComplete="email" />
+              <Field title="휴대폰 번호 (필수)" name="mobile_phone" type="tel" required maxLength={20} autoComplete="tel-national" placeholder="010-1234-5678" />
             </div>
             <div className="joinFields">
-              <Field title="비밀번호 (10자 이상)" name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
-              <Field title="비밀번호 확인" name="password_confirmation" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
+              <Field title="비밀번호 (필수, 10자 이상)" name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
+              <Field title="비밀번호 확인 (필수)" name="password_confirmation" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
             </div>
           </section>
           <section className="joinSection" aria-labelledby="join-membership">
             <h2 id="join-membership">회원 분류 및 면허</h2>
             <div className="joinFields">
-              <label className="field joinFullField">
+              <Field title="의사면허번호 (정회원·준회원 필수)" name="license" pattern="[0-9]{1,10}" maxLength={10} inputMode="numeric" aria-describedby="join-license-help" />
+              <label className="field">
                 회원 분류 (필수)
-                <select name="membership_type" required defaultValue="" aria-describedby="join-license-help">
+                <select name="membership_type" required defaultValue="general" aria-describedby="join-license-help">
                   <option value="" disabled>회원 분류를 선택해 주세요</option>
                   {Object.entries(signupMemberTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <Field title="의사면허번호" name="license" pattern="[0-9]{1,10}" maxLength={10} inputMode="numeric" aria-describedby="join-license-help" />
               <Field title="전문의 번호" name="specialist_number" pattern="[0-9]{1,20}" maxLength={20} inputMode="numeric" aria-describedby="join-license-help" />
             </div>
-            <p className="joinHelp" id="join-license-help">정회원과 준회원은 의사면허번호, 정회원은 전문의 번호도 입력해 주세요. 번호는 숫자만 입력합니다.</p>
+            <p className="joinHelp" id="join-license-help">의사면허번호를 비워 두면 일반회원으로 가입됩니다. 면허번호를 입력한 경우 정회원 또는 준회원을 선택해 주세요. 정회원은 전문의 번호도 필요합니다.</p>
           </section>
           <section className="joinSection" aria-labelledby="join-affiliation">
             <h2 id="join-affiliation">병원 및 수련 정보 <small>(선택)</small></h2>
@@ -88,14 +89,17 @@ export default async function Join({ searchParams }) {
             <h2 id="join-notifications">소식 받기 <small>(선택)</small></h2>
             <p className="joinHelp" id="join-notification-help">{signupNotificationNotice}</p>
             <label className="joinCheck joinChoice">
-              <input name="email_opt_in" value="agree" type="checkbox" aria-describedby="join-notification-help" />
-              <span>이메일 안내를 받겠습니다.</span>
+              <input name="email_opt_in" value="agree" type="checkbox" defaultChecked aria-describedby="join-notification-help" />
+              <span>이메일로 받기</span>
             </label>
             <label className="joinCheck joinChoice">
-              <input name="sms_opt_in" value="agree" type="checkbox" aria-describedby="join-notification-help" />
-              <span>SMS 안내를 받겠습니다.</span>
+              <input name="sms_opt_in" value="agree" type="checkbox" defaultChecked aria-describedby="join-notification-help" />
+              <span>SMS로 받기</span>
             </label>
-            <Field title="휴대폰 번호 (SMS 수신 시 입력)" name="mobile_phone" type="tel" maxLength={20} autoComplete="tel-national" placeholder="010-1234-5678" />
+            <label className="joinCheck joinChoice">
+              <input name="notification_consent" value="agree" type="checkbox" aria-describedby="join-notification-help" />
+              <span>선택한 채널로 소식을 받는 데 동의합니다. (선택)</span>
+            </label>
           </section>
           <section className="joinSection" aria-labelledby="join-consents">
             <h2 id="join-consents">약관 및 개인정보</h2>

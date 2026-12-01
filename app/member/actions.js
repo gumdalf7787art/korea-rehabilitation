@@ -26,17 +26,18 @@ export async function join(form) {
   const name = fields(form, "name"),
     email = fields(form, "email").toLowerCase(),
     nickname = fields(form, "nickname"),
-    memberType = fields(form, "membership_type"),
     organization = fields(form, "organization"),
     hospitalAddress = fields(form, "hospital_address"),
     medicalSchool = fields(form, "medical_school"),
     trainingHospital = fields(form, "training_hospital");
-  const isPhysician = memberType !== "general";
-  const license = isPhysician ? fields(form, "license") : "";
+  const license = fields(form, "license");
+  const memberType = license ? fields(form, "membership_type") : "general";
+  const isPhysician = Boolean(license);
   const specialist = isPhysician ? fields(form, "specialist_number") : "";
-  const emailOptIn = form.get("email_opt_in") === "agree";
-  const smsOptIn = form.get("sms_opt_in") === "agree";
-  const phone = smsOptIn ? fields(form, "mobile_phone").replace(/[ -]/g, "") : "";
+  const notificationConsent = form.get("notification_consent") === "agree";
+  const emailOptIn = notificationConsent && form.get("email_opt_in") === "agree";
+  const smsOptIn = notificationConsent && form.get("sms_opt_in") === "agree";
+  const phone = fields(form, "mobile_phone").replace(/[ -]/g, "");
   const profileOptIn = form.get("profile_consent") === "agree";
   const password = String(form.get("password") ?? "");
   if (
@@ -44,7 +45,6 @@ export async function join(form) {
     name.length > 50 ||
     !nickname ||
     nickname.length > 30 ||
-    !Object.hasOwn(signupMemberTypes, memberType) ||
     organization.length > 120 ||
     hospitalAddress.length > 240 ||
     medicalSchool.length > 120 ||
@@ -59,11 +59,13 @@ export async function join(form) {
     withNote("/member/join", "invalid");
   if (password !== form.get("password_confirmation"))
     withNote("/member/join", "passwordMismatch");
+  if (!Object.hasOwn(signupMemberTypes, memberType) || (isPhysician && memberType === "general"))
+    withNote("/member/join", "memberTypeRequired");
   if ((isPhysician && !/^\d{1,10}$/.test(license)) ||
     ((memberType === "regular" || specialist) && !/^\d{1,20}$/.test(specialist)))
     withNote("/member/join", "licenseRequired");
-  if (smsOptIn && !/^01[016789]\d{7,8}$/.test(phone))
-    withNote("/member/join", "smsPhoneRequired");
+  if (!/^01[016789]\d{7,8}$/.test(phone))
+    withNote("/member/join", "phoneRequired");
   if ((organization || hospitalAddress || medicalSchool || trainingHospital) && !profileOptIn)
     withNote("/member/join", "profileConsentRequired");
   const { DB } = await portalEnv();
@@ -96,7 +98,7 @@ export async function join(form) {
       hospitalAddress || null,
       medicalSchool || null,
       trainingHospital || null,
-      phone || null,
+      phone,
       emailOptIn ? now : null,
       smsOptIn ? now : null,
       profileOptIn ? now : null,
