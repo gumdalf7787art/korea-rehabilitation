@@ -7,6 +7,51 @@
   width: var(--section-content-width);
   margin: auto;
 }
+.conferenceCards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.conferenceCard {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 6px 20px rgb(16 29 53 / 8%);
+}
+.conferenceCard[data-active="true"] { border-color: #8faacc; }
+.conferenceCardCover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background:
+    repeating-radial-gradient(ellipse at 94% 125%, transparent 0 14px, rgb(189 207 231 / 23%) 15px 16px, transparent 17px 23px),
+    linear-gradient(145deg, #101d35 12%, #183a65 64%, #395e8a);
+}
+.conferenceCardCover img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 40%; }
+.conferenceCardStatus {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #eaedf2;
+  color: #25364d;
+  font-size: 13px;
+  font-weight: 700;
+}
+.conferenceCard[data-active="true"] .conferenceCardStatus { background: #e5f1ff; color: #17345a; }
+.conferenceCardDetails { padding: clamp(13px, 1.6vw, 21px); }
+.conferenceCardDetails h2 { margin: 0 0 10px; color: var(--brand-deep); font-size: clamp(16px, 1.55vw, 21px); }
+.conferenceCardDetails p { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 960px) {
+  .conferenceCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .conferenceCards { grid-template-columns: minmax(0, 1fr); }
+}
 .contentCrumbs,
 .contentTabs,
 .contentActions,

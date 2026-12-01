@@ -1,5 +1,6 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import BoardList from "../board-list";
+import ConferenceCards from "../conference-cards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -303,18 +304,14 @@ async function Listing({ model, q, page, searchType }) {
         />
       </>
     );
-  } else if (["archive", "events", "workshops"].includes(view)) {
+  } else if (view === "events") {
+    return <ConferenceCards />;
+  } else if (["archive", "workshops"].includes(view)) {
     if (view === "archive")
       rows = [
         ...(await listEvents(q, "archive")),
         ...filter(archiveEvents, q),
       ].sort(byDate);
-    if (view === "events") {
-      rows = await listEvents(q, "upcoming");
-      if (!q)
-        empty =
-          "현재 예정된 행사가 없습니다. 지난 교육은 역대 학술행사에서 확인하세요.";
-    }
     if (view === "workshops") {
       rows = [...(await listEvents(q)), ...filter(archiveEvents, q)].filter(
         (r) => /워크숍|워크샵|실습|workshop/i.test(r.title),
@@ -354,13 +351,7 @@ async function Listing({ model, q, page, searchType }) {
       <QueryForm
         path={path}
         q={q}
-        placeholder={
-          view === "events"
-            ? "행사명 또는 장소"
-            : view === "lecture"
-              ? "강의명, 연자 또는 주제"
-              : "제목 또는 키워드"
-        }
+        placeholder="제목 또는 키워드"
       />
       <PagedList rows={rows} empty={empty} path={path} q={q} page={page} />
     </>
