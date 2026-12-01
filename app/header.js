@@ -16,7 +16,7 @@ function sectionFor(path) {
   })[path.split("/")[1]] || siteName;
 }
 
-export default function Header({ signedIn, sectionLinks }) {
+export default function Header({ account, sectionLinks }) {
   const [open, setOpen] = useState(false);
   const header = useRef(null);
   const opener = useRef(null);
@@ -61,9 +61,11 @@ export default function Header({ signedIn, sectionLinks }) {
         </nav>
         <div className="headTools">
           <Link aria-label="통합검색" href="/search" className="iconButton"><Search /></Link>
-          {signedIn ? (
-            <Link href="/member" className="memberButton" aria-label="내 정보">
-              <UserRound size={17} aria-hidden="true" /><span>내 정보</span>
+          {account ? (
+            <Link href="/member" className="memberButton" title={account.displayName}>
+              <UserRound size={17} aria-hidden="true" />
+              <span className="headMemberName">{account.displayName}</span>
+              <span className="headMemberGrade" data-regular={account.currentDuesPaid}>{account.currentDuesPaid ? "정회원" : "준회원"}</span>
             </Link>
           ) : (
             <div className="headAccountLinks">

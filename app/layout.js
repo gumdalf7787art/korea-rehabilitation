@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { sections, childPages } from "../lib/content";
 import Header from "./header";
+import { currentMember } from "../lib/portal";
 import { description, siteName, siteUrl } from "../lib/site";
 import "./globals.css";
 export const metadata = {
@@ -30,7 +30,11 @@ const organization = {
   telephone: "+82-1599-4897",
 };
 export default async function Layout({ children }) {
-  const signedIn = (await cookies()).has("kpa_session");
+  const member = await currentMember();
+  const account = member ? {
+    displayName: member.nickname?.trim() || member.name,
+    currentDuesPaid: Boolean(member.dues_paid_this_year),
+  } : null;
   return (
     <html lang="ko">
       <body>
@@ -43,7 +47,7 @@ export default async function Layout({ children }) {
             __html: JSON.stringify(organization).replace(/</g, "\\u003c"),
           }}
         />
-        <Header signedIn={signedIn} sectionLinks={Object.fromEntries(sections.map(({slug}) => [slug, childPages(slug).map(p => [p.path, p.title])]))} />
+        <Header account={account} sectionLinks={Object.fromEntries(sections.map(({slug}) => [slug, childPages(slug).map(p => [p.path, p.title])]))} />
         <div id="content">{children}</div>
         <footer className="siteFooter">
           <div className="footerInner">

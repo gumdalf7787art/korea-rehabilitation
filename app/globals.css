@@ -151,10 +151,15 @@ svg {
   border: 1px solid var(--line);
   border-radius: 100px;
   font-weight: 600;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 14px;
+  gap: 5px;
+  min-width: 0;
+  max-width: clamp(134px, 13vw, 172px);
+  padding: 7px 8px;
+  font-size: 13px;
 }
+.headMemberName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.headMemberGrade { flex: none; padding: 2px 5px; border-radius: 6px; background: #ffffff23; color: #fff; font-size: 11px; }
+.headMemberGrade[data-regular="true"] { background: var(--brand-tint); color: var(--accent); }
 .mobileSwitch,
 .mobileNav,
 .mobileBreak {
@@ -566,14 +571,10 @@ svg {
   }
   .memberButton {
     padding: 6px;
-    border: 0;
-  }
-  .memberButton span {
-    display: none;
+    font-size: 12px;
   }
   .memberButton svg {
-    width: 21px;
-    height: 21px;
+    display: none;
   }
   .mobileBreak {
     display: block;
@@ -1046,6 +1047,7 @@ html { scrollbar-gutter: stable; }
 }
 .desktopNav button:hover, .megaColumn a:hover { color: var(--brand-light); }
 .headTools { justify-self: end; white-space: nowrap; }
+.headTools:has(.memberButton) { min-width: 0; }
 .headAccountLinks {
   display: flex;
   align-items: center;
@@ -1112,17 +1114,15 @@ html { scrollbar-gutter: stable; }
 }
 @media (max-width: 600px) {
   .megaInside { width: calc(100% - 36px); }
-  .headInside:has(.headAccountLinks) { gap: 8px; }
-  .headInside:has(.headAccountLinks) .brand img { width: clamp(90px, 29vw, 145px); }
-  .headTools:has(.headAccountLinks) > .iconButton { width: 30px; }
+  .headInside:has(.headAccountLinks, .memberButton) { gap: 8px; }
+  .headInside:has(.headAccountLinks, .memberButton) .brand img { width: clamp(90px, 29vw, 145px); }
+  .headTools:has(.headAccountLinks, .memberButton) > .iconButton { flex: none; width: 30px; }
   .headAccountLinks { gap: 4px; font-size: 12px; }
   .headAccountLinks a { padding-inline: 4px; }
   .headAccountLinks .headJoinLink { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .megaPanel { transition: none; } }
-@media print { .subHero, .megaPanel { display: none; } }@media (min-width: 601px) {
-  .siteHeader .memberButton { width: 122px; }
-}
+@media print { .subHero, .megaPanel { display: none; } }
 
 .headInside, .subNavInner, body:has(.subHero) #content { width: var(--header-width); margin-inline: auto; }
 :root {

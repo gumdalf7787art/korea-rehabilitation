@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions, signupSpecialties } from "../../lib/member-consent";
 import {
@@ -180,6 +181,7 @@ export async function updateProfile(form) {
       mobile || null, organization, address || null, school || null, trainingHospital || null, member.id)
     .run();
   if (!result.meta.changes) withNote(path, "profileDuplicate");
+  refresh();
   withNote("/member?view=profile", "profileUpdated");
 }
 
