@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
 import { canIssueEventReceipt } from "../../lib/event-payment";
@@ -44,9 +44,6 @@ function MemberSidebar({ member, view }) {
           <div><dt>소속</dt><dd>{member.organization || "미등록"}</dd></div>
           {member.specialty && <div><dt>과 분류</dt><dd>{member.specialty}</dd></div>}
         </dl>
-        <Link className="memberIdentityLink" href={views.profile.href}>
-          전체 회원 정보 <ChevronRight size={16} aria-hidden="true" />
-        </Link>
       </section>
       <nav className="memberNav" aria-label="마이페이지 메뉴">
         {["dashboard", "registrations", "dues"].map((key) => (
@@ -278,8 +275,8 @@ export default async function MyPage({ searchParams }) {
         <MemberSidebar member={member} view={view} />
         <div className="memberWorkspaceContent">
           <header className="memberWorkspaceHeading">
-            <div><h1>{views[view].title}</h1>{view === "dashboard" && <p>{member.name} 회원님의 학술대회 등록과 연회비 현황을 확인하세요.</p>}</div>
-            {view === "dashboard" && <Link className="memberCalendarLink" href="/education/calendar"><ClipboardList size={17} aria-hidden="true" />학술대회 일정</Link>}
+            <h1>{views[view].title}</h1>
+            {view === "dashboard" && <p>{member.name} 회원님의 학술대회 등록과 연회비 현황을 확인하세요.</p>}
           </header>
           <Note code={note} />
           {content}
