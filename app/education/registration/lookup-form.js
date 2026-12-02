@@ -30,14 +30,6 @@ export default function LookupForm() {
         </div>
         <button disabled={pending}>{pending ? "조회 중…" : "등록 내역 확인"}</button>
       </form>
-      <details>
-        <summary>등록 확인 코드로 조회</summary>
-        <form action={lookup} className="stack">
-          <input type="hidden" name="method" value="code" />
-          <Field title="등록 확인 코드" name="code" autoComplete="off" spellCheck={false} maxLength={36} required />
-          <button className="secondary" disabled={pending}>코드 확인</button>
-        </form>
-      </details>
       <div aria-live="polite" aria-busy={pending}>
         {!pending && result?.message && <p className="notice">{result.message}</p>}
         {!pending && result?.results && <>

@@ -1,6 +1,4 @@
 .conferenceLookupBox form > button { justify-self: start; }
-.conferenceLookupBox details { margin-block: 18px; }
-.conferenceLookupBox details form { margin-top: 10px; }
 .conferenceLookupBox .rows { margin: 0; }
 .conferenceLookupResult,
 .conferenceLookupMember {

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { currentMember, dateKR, id, portalEnv, qualified, timestamp } from "../lib/portal";
-import { conferenceFeeLabel, conferenceFields, readConferenceSettings } from "../lib/conference-registration";
+import { conferenceApplicantFields, conferenceFeeLabel, conferenceFields, readConferenceSettings } from "../lib/conference-registration";
 import { guestRegistration } from "../lib/conference-confirmation";
 import { conferenceRegistrationPage } from "../lib/site";
 import { cancelRegistration, enroll } from "./member/actions";
 import { Field, Note } from "./member/ui";
-import ConferenceResultDialog, { ConferenceCode } from "./conference-result-dialog";
+import ConferenceResultDialog from "./conference-result-dialog";
 import "./member/portal.css";
 import "./conference-application.css";
 
@@ -39,10 +39,7 @@ function RegistrationResult({ event, registration, member, inDialog = false }) {
       {member ? (
         <p>신청 결과 및 입금 확인은 <Link href="/member?view=registrations">마이페이지</Link>에서 확인 가능합니다.</p>
       ) : (
-        <>
-          <ConferenceCode code={registration.id} />
-          <p><Link href={conferenceRegistrationPage.path}>내 등록 확인</Link>에서 성명과 휴대전화 또는 등록 확인 코드로 신청 결과와 입금 상태를 확인할 수 있습니다.</p>
-        </>
+        <p><Link href={conferenceRegistrationPage.path}>내 등록 확인</Link>에서 신청할 때 입력한 성명과 휴대전화 번호로 등록 및 입금 상태를 확인할 수 있습니다.</p>
       )}
     </>
   );
@@ -52,6 +49,7 @@ export default async function ConferenceApplication({ event, note, publicPage = 
   const { DB } = await portalEnv();
   const member = await currentMember();
   const settings = readConferenceSettings(event.registration_settings);
+  const applicantFields = conferenceApplicantFields(settings, member);
   const hasPaidOptions = settings ? settings.categories.some(({ fee }) => fee > 0) : event.fee > 0;
   const now = timestamp();
   const priority = event.priority_opens_at && event.priority_opens_at <= now && now < event.opens_at;
@@ -103,10 +101,10 @@ export default async function ConferenceApplication({ event, note, publicPage = 
             {settings && <>
               <input type="hidden" name="event_version" value={event.updated_at} />
               <div className="pair">
-                {conferenceFields.filter(({ key }) => settings.fields[key] !== "off")
+                {conferenceFields.filter(({ key }) => applicantFields[key] !== "off")
                   .map(({ key, label, max, ...props }) => (
-                    <Field key={key} title={label + (settings.fields[key] === "required" ? " (필수)" : "")}
-                      name={"applicant_" + key} defaultValue={values[key] || ""} required={settings.fields[key] === "required"}
+                    <Field key={key} title={label + (applicantFields[key] === "required" ? " (필수)" : "")}
+                      name={"applicant_" + key} defaultValue={values[key] || ""} required={applicantFields[key] === "required"}
                       maxLength={max} {...props} />
                   ))}
               </div>

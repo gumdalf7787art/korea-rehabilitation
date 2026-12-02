@@ -62,10 +62,6 @@
   overscroll-behavior: contain;
 }
 .conferenceResultDialog::backdrop { background: color-mix(in srgb, var(--brand-deep) 52%, transparent); }
-.conferenceCode { display: grid; gap: 6px; margin: 12px 0; }
-.conferenceCode code { overflow-wrap: anywhere; }
-.conferenceCode button { justify-self: start; }
-.conferenceCode span:empty { display: none; }
 .conferenceLookupAction { margin-block: 14px; }
 .portal .conferenceLookupAction a.action {
   display: flex;

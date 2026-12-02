@@ -4,8 +4,8 @@ import { cookies, headers } from "next/headers";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions, signupSpecialties } from "../../lib/member-consent";
-import { conferenceFields, readConferenceSettings } from "../../lib/conference-registration";
-import { guestCodePattern, guestRegistration, rememberGuestRegistration } from "../../lib/conference-confirmation";
+import { conferenceApplicantFields, conferenceFields, isConferencePhone, normalizeConferencePhone, readConferenceSettings } from "../../lib/conference-registration";
+import { guestRegistrationIdPattern, rememberGuestRegistration } from "../../lib/conference-confirmation";
 import {
   allowedAttempt,
   checkPassword,
@@ -240,9 +240,9 @@ function conferenceNote(path, note) {
   redirect(path + "?note=" + encodeURIComponent(note) + "#registration");
 }
 
-async function rememberConferenceGuest(eventId, code) {
+async function rememberConferenceGuest(eventId, registrationId) {
   const requestHeaders = await headers();
-  await rememberGuestRegistration(eventId, code, requestHeaders.get("origin")?.startsWith("https://") ?? true);
+  await rememberGuestRegistration(eventId, registrationId, requestHeaders.get("origin")?.startsWith("https://") ?? true);
 }
 
 export async function enroll(form) {
@@ -256,7 +256,7 @@ export async function enroll(form) {
   if (!event) conferenceNote(path, "unavailable");
   const settings = readConferenceSettings(event.registration_settings);
   const guestRequest = fields(form, "guest_request");
-  if (!m && (!settings?.allowGuests || !guestCodePattern.test(guestRequest))) {
+  if (!m && (!settings?.allowGuests || !guestRegistrationIdPattern.test(guestRequest))) {
     conferenceNote(path, "unavailable");
   }
   let details = null;
@@ -267,14 +267,15 @@ export async function enroll(form) {
     category = /^\d{1,2}$/.test(selection) ? settings.categories[Number(selection)] : null;
     if (!category) conferenceNote(path, "eventApplication");
     details = {};
+    const applicantFields = conferenceApplicantFields(settings, m);
     for (const { key, max } of conferenceFields) {
-      const mode = settings.fields[key];
+      const mode = applicantFields[key];
       if (mode === "off") continue;
       const value = fields(form, "applicant_" + key);
       if (value.length > max || (mode === "required" && !value) ||
           (value && key === "email" && !isSignupEmail(value)) ||
           (value && key === "license" && !/^\d+$/.test(value)) ||
-          (value && key === "phone" && !/^\+?\d{9,15}$/.test(value.replace(/[ ()-]/g, "")))) {
+          (value && key === "phone" && !isConferencePhone(normalizeConferencePhone(value)))) {
         conferenceNote(path, "eventApplication");
       }
       if (value) details[key] = value;
@@ -284,6 +285,7 @@ export async function enroll(form) {
     const ip = (await headers()).get("cf-connecting-ip") || "local";
     if (!(await allowedAttempt(DB, "guest-conference", ip, 30))) conferenceNote(path, "rate");
   }
+  const applicantDetails = details && JSON.stringify(details);
   const result = await DB.prepare(
     `INSERT INTO registrations(id,event_id,member_id,status,fee,created_at,applicant_details,registration_category)
     SELECT ?,e.id,?,CASE WHEN (SELECT COUNT(*) FROM registrations WHERE event_id=e.id AND status='registered') < e.capacity THEN 'registered' ELSE 'waiting' END,?,?,?,?
@@ -297,7 +299,7 @@ export async function enroll(form) {
       m?.id ?? null,
       category?.fee ?? event.fee,
       now,
-      details && JSON.stringify(details),
+      applicantDetails,
       category?.label ?? null,
       eventId,
       event.updated_at,
@@ -308,7 +310,10 @@ export async function enroll(form) {
       Number(qualified(m)),
     )
     .run();
-  const guestSaved = !m && (result.meta.changes || await guestRegistration(DB, eventId, guestRequest));
+  const guestSaved = !m && (result.meta.changes || await DB.prepare(
+    `SELECT 1 FROM registrations WHERE id=? AND event_id=? AND member_id IS NULL
+     AND applicant_details=? AND registration_category=?`
+  ).bind(guestRequest, eventId, applicantDetails, category.label).first());
   if (guestSaved) await rememberConferenceGuest(eventId, guestRequest);
   conferenceNote(path, result.meta.changes || guestSaved ? "registered" : "unavailable");
 }

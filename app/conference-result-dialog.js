@@ -1,25 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-
-export function ConferenceCode({ code }) {
-  const [status, setStatus] = useState("");
-  return (
-    <div className="conferenceCode">
-      <strong>등록 확인 코드</strong>
-      <code>{code}</code>
-      <button className="secondary" type="button" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(code);
-          setStatus("복사했습니다.");
-        } catch {
-          setStatus("코드를 선택해 복사해 주세요.");
-        }
-      }}>코드 복사</button>
-      <span aria-live="polite">{status}</span>
-    </div>
-  );
-}
+import { useEffect, useId, useRef } from "react";
 
 export default function ConferenceResultDialog({ heading, children }) {
   const dialog = useRef(null);

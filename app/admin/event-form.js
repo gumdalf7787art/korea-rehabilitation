@@ -126,6 +126,7 @@ export default function EventForm({ event = {} }) {
       </section>
       <section className="conferenceEditorSection">
         <h3>신청자 입력 항목</h3>
+        <p className="muted">비회원은 등록 내역 조회에 필요한 성명과 휴대전화 번호를 필수로 입력합니다.</p>
         <div className="conferenceFieldSettings">
           {conferenceFields.map(({ key, label }) => (
             <fieldset key={key} className="conferenceFieldSetting">
