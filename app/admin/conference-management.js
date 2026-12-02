@@ -8,7 +8,7 @@ import {
 import { readConferenceSettings } from "../../lib/conference-registration";
 import { Empty, Field, statusName } from "../member/ui";
 import { confirmRegistration } from "./actions";
-import { managementUrl } from "./management-url";
+import { conferenceTrendFilters, managementUrl } from "./management-url";
 import ConferenceTrend from "./conference-trend";
 import EventForm from "./event-form";
 import "./conference-management.css";
@@ -68,7 +68,7 @@ async function EventList({ db, section, off, now }) {
   );
 }
 
-function ConferenceSummary({ event, now, pane, unpaid }) {
+function ConferenceSummary({ event, now, pane, unpaid, trend }) {
   const schedule = readConferenceSettings(event.registration_settings)?.registrationPeriod;
   return (
     <section className="box conferenceAdminSummary" aria-labelledby="conference-admin-title">
@@ -91,10 +91,10 @@ function ConferenceSummary({ event, now, pane, unpaid }) {
         <div><dt>미납 인원</dt><dd>{event.unpaid.toLocaleString("ko-KR")}명</dd></div>
       </dl>
       <div className="actions conferenceAdminActions">
-        <Link className="action" href={url({ conference: event.id, pane: "roster" })} aria-current={pane === "roster" && !unpaid ? "page" : undefined}>
+        <Link className="action" href={url({ conference: event.id, pane: "roster", ...trend })} aria-current={pane === "roster" && !unpaid ? "page" : undefined}>
           <Users size={17} aria-hidden="true" /> 등록 명부 보기
         </Link>
-        <Link className="action secondary" href={url({ conference: event.id, pane: "reminder" })} aria-current={pane === "reminder" ? "page" : undefined}>
+        <Link className="action secondary" href={url({ conference: event.id, pane: "reminder", ...trend })} aria-current={pane === "reminder" ? "page" : undefined}>
           <MessageSquare size={17} aria-hidden="true" /> 미납 회원에게 납부 알림 문자 발송
         </Link>
       </div>
@@ -102,7 +102,7 @@ function ConferenceSummary({ event, now, pane, unpaid }) {
   );
 }
 
-async function ReminderPreview({ db, event }) {
+async function ReminderPreview({ db, event, trend }) {
   const targets = await getReminderTargets(db, event.id);
   return (
     <section className="box conferenceReminder" aria-labelledby="conference-reminder-title">
@@ -114,7 +114,7 @@ async function ReminderPreview({ db, event }) {
         <p>[대한재활의학과의사회] {event.title} 등록비 납부가 아직 확인되지 않았습니다. 이미 납부하셨다면 입금 확인까지 기다려 주세요.</p>
       </div>
       <div className="actions">
-        <Link href={url({ conference: event.id, pane: "roster", filter: "unpaid" })} className="action secondary">미납 명부 보기</Link>
+        <Link href={url({ conference: event.id, pane: "roster", filter: "unpaid", ...trend })} className="action secondary">미납 명부 보기</Link>
         <button type="button" disabled>문자 발송</button>
       </div>
       <p className="muted">문자 발송 서비스 연결 후 발송할 수 있습니다.</p>
@@ -122,7 +122,11 @@ async function ReminderPreview({ db, event }) {
   );
 }
 
-function RosterRow({ row, event, now, off, query, unpaid }) {
+function TrendFields({ trend }) {
+  return Object.entries(trend).map(([key, value]) => <input type="hidden" key={key} name={key} value={value} />);
+}
+
+function RosterRow({ row, event, now, off, query, unpaid, trend }) {
   const isUnpaid = row.status === "registered" && row.fee > 0 && !row.paid_at;
   const canAttend = row.status === "registered" && !row.attended_at && event.starts_at <= now;
   return (
@@ -147,6 +151,7 @@ function RosterRow({ row, event, now, off, query, unpaid }) {
         <input type="hidden" name="filter" value={unpaid ? "unpaid" : ""} />
         <input type="hidden" name="q" value={query} />
         <input type="hidden" name="p" value={off / per + 1} />
+        <TrendFields trend={trend} />
         {isUnpaid && <button name="type" value="paid">입금 확인</button>}
         {canAttend && <button name="type" value="attended" className="secondary">출석 확인</button>}
       </form>}
@@ -154,9 +159,9 @@ function RosterRow({ row, event, now, off, query, unpaid }) {
   );
 }
 
-async function ConferenceRoster({ db, event, now, query, off, unpaid }) {
+async function ConferenceRoster({ db, event, now, query, off, unpaid, trend }) {
   const rows = await getConferenceRoster(db, event.id, query, unpaid, off);
-  const params = { conference: event.id, pane: "roster" };
+  const params = { conference: event.id, pane: "roster", ...trend };
   return (
     <section className="box" aria-labelledby="conference-roster-title">
       <h3 id="conference-roster-title">등록 명부</h3>
@@ -177,12 +182,13 @@ async function ConferenceRoster({ db, event, now, query, off, unpaid }) {
         <input type="hidden" name="conference" value={event.id} />
         <input type="hidden" name="pane" value="roster" />
         {unpaid && <input type="hidden" name="filter" value="unpaid" />}
+        <TrendFields trend={trend} />
         <Field name="q" title="성명·접수번호·휴대전화·의사면허번호" defaultValue={query} maxLength={120} />
         <button>검색</button>
         {query && <Link href={url({ ...params, ...(unpaid && { filter: "unpaid" }) })}>검색 지우기</Link>}
       </form>
       {rows.length ? <ol className="rows conferenceRosterRows">
-        {rows.slice(0, per).map((row) => <RosterRow key={row.id} {...{ row, event, now, off, query, unpaid }} />)}
+        {rows.slice(0, per).map((row) => <RosterRow key={row.id} {...{ row, event, now, off, query, unpaid, trend }} />)}
       </ol> : <Empty>{query ? "일치하는 신청자가 없습니다." : "표시할 신청자가 없습니다."}</Empty>}
       <Pager page={off / per + 1} more={rows.length > per}
         params={{ ...params, ...(query && { q: query }), ...(unpaid && { filter: "unpaid" }) }} />
@@ -197,15 +203,24 @@ export default async function ConferenceManagement({ db, query: q, off, search }
     : Object.hasOwn(sectionNames, q.section) ? q.section : "active";
   const pane = typeof q.pane === "string" ? q.pane : "";
   const unpaid = q.filter === "unpaid";
+  const trend = conferenceTrendFilters(q);
+  const query = search.trim();
+  const trendLocation = event && {
+    conference: event.id,
+    ...(["roster", "reminder"].includes(pane) && { pane }),
+    ...(pane === "roster" && {
+      ...(unpaid && { filter: "unpaid" }), ...(query && { q: query }), ...(off > 0 && { p: off / per + 1 }),
+    }),
+  };
   return (
     <div className="conferenceManagement">
       <ConferenceNavigation section={section} />
       {event ? <>
         <p><Link href={url({ section })}>{sectionNames[section]} 목록</Link></p>
-        <ConferenceSummary {...{ event, now, pane, unpaid }} />
-        {pane === "roster" && <ConferenceRoster {...{ db, event, now, off, unpaid }} query={search.trim()} />}
-        {pane === "reminder" && <ReminderPreview db={db} event={event} />}
-        <ConferenceTrend records={await getConferenceTrend(db, event, now)} {...{ event, now }} />
+        <ConferenceSummary {...{ event, now, pane, unpaid, trend }} />
+        {pane === "roster" && <ConferenceRoster {...{ db, event, now, off, unpaid, trend, query }} />}
+        {pane === "reminder" && <ReminderPreview {...{ db, event, trend }} />}
+        <ConferenceTrend records={await getConferenceTrend(db, event, now, trend)} {...{ event, now, trend }} params={trendLocation} />
       </> : q.conference ? <Empty>관리할 행사를 찾지 못했습니다.</Empty>
         : section === "new" ? <section className="box"><h2>{sectionNames.new}</h2><EventForm /></section>
         : <EventList {...{ db, section, off, now }} />}

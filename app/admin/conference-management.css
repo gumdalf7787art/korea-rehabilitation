@@ -85,11 +85,27 @@
 }
 .conferenceRosterDetails dd { margin: 3px 0 0; }
 .eventTrendScroll { overflow-x: auto; }
-.eventTrend svg { display: block; width: 100%; min-width: 495px; max-height: 420px; }
+.eventTrendScroll > svg { display: block; width: 100%; min-width: 495px; max-height: 420px; }
+.eventTrendChoices { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-block: 12px; }
+.eventTrendChoices nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.eventTrendChoices nav span { font-size: 13px; font-weight: 700; margin-inline-end: 3px; }
+.portal .eventTrendChoices a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--brand-deep);
+  text-decoration: none;
+}
+.portal .eventTrendChoices a:hover { background: var(--brand-tint); }
+.portal .eventTrendChoices a[aria-current="page"] { background: var(--brand-deep); color: #fff; font-weight: 700; }
 .eventTrend svg text { fill: var(--muted); font-size: 12px; }
 .eventTrendLegend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0; margin: 8px 0 16px; list-style: none; }
 .eventTrendLegend li { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-.eventTrendLegend i { width: 20px; border-top-width: 3px; flex: none; }
+.eventTrendLegend svg { width: 24px; height: 8px; flex: none; }
 .eventTrend table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; }
 .eventTrend :is(th, td) { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; }
 .eventTrend th { min-width: 80px; }

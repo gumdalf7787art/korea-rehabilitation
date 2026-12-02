@@ -9,7 +9,7 @@ import {
   timestamp,
   withNote,
 } from "../../lib/portal";
-import { managementUrl } from "./management-url";
+import { conferenceTrendFilters, managementUrl } from "./management-url";
 const back = managementUrl;
 const finish = (tab, ok) => withNote(back(tab), ok ? "saved" : "unavailable");
 export async function confirmMemberDues(form) {
@@ -52,6 +52,7 @@ export async function confirmRegistration(form) {
     page = Math.min(100000, Math.max(1, parseInt(fields(form, "p"), 10) || 1));
   const destination = back("events", conference ? { conference, pane: "roster",
     ...(filter === "unpaid" && { filter }), ...(query && { q: query }), ...(page > 1 && { p: page }),
+    ...conferenceTrendFilters({ trendYears: fields(form, "trendYears"), trendSeason: fields(form, "trendSeason") }),
   } : {});
   if (!conference || !["paid", "attended"].includes(type)) withNote(destination, "invalid");
   const stmt =
