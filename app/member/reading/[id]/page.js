@@ -3,9 +3,9 @@ import Link from "next/link";
 import {
   currentMember,
   portalEnv,
-  qualified,
   dateKR,
 } from "../../../../lib/portal";
+import { canOpenFile } from "../../../../lib/lecture-access";
 import { Field, Frame, Note } from "../../ui";
 import { saveFile } from "../../actions";
 import { editPublicFile } from "../../../admin/public-file-actions";
@@ -18,11 +18,12 @@ export default async function Reading({ params, searchParams }) {
     query = await searchParams;
   const staff = m?.role === "staff";
   const f = await DB.prepare(
-    "SELECT id,name,description,topic,speaker,mime,created_at,access,kind,hidden FROM files WHERE id=? AND (hidden=0 OR ?=1) AND (access='public' OR ?=1)",
+    `SELECT f.*,card.thumbnail,card.file_id IS NOT NULL AS conferenceReplay
+    FROM files f LEFT JOIN lecture_video_cards card ON card.file_id=f.id WHERE f.id=?`,
   )
-    .bind(id, Number(staff), Number(qualified(m)))
+    .bind(id)
     .first();
-  if (!f) notFound();
+  if (!f || !canOpenFile(f, m)) notFound();
   const path = "/member/reading/" + id;
   if (staff && query.edit === "1") {
     return <Frame title="자료 수정">
@@ -69,6 +70,7 @@ export default async function Reading({ params, searchParams }) {
             id={id}
             position={position?.seconds || 0}
             track={Boolean(m) && !f.hidden}
+            poster={f.thumbnail}
           />
         )}
         <p className="body">{f.description}</p>

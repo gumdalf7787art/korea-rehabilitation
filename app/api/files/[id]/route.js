@@ -1,10 +1,12 @@
-import { currentMember, portalEnv, qualified } from "../../../../lib/portal";
+import { currentMember, portalEnv } from "../../../../lib/portal";
+import { canOpenFile } from "../../../../lib/lecture-access";
 export const dynamic = "force-dynamic";
 async function serve(request, { params }, headOnly) {
   const { id } = await params,
     { DB, FILES } = await portalEnv();
   const file = await DB.prepare(
-    "SELECT object_key,access,name,mime,hidden FROM files WHERE id=?",
+    `SELECT f.object_key,f.access,f.name,f.mime,f.hidden,card.file_id IS NOT NULL AS conferenceReplay
+     FROM files f LEFT JOIN lecture_video_cards card ON card.file_id=f.id WHERE f.id=?`,
   )
     .bind(id)
     .first();
@@ -16,7 +18,7 @@ async function serve(request, { params }, headOnly) {
   if (!file) return error(404);
   if (file.hidden || file.access !== "public") {
     const member = await currentMember();
-    if (file.hidden ? member?.role !== "staff" : !qualified(member)) return error(404);
+    if (!canOpenFile(file, member)) return error(404);
   }
   const meta = await FILES.head(file.object_key);
   if (!meta) return error(404);

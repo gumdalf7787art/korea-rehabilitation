@@ -366,6 +366,9 @@ export async function consult(form) {
   withNote(path, "sent");
 }
 
+const fileAccess = `(access='public' OR CASE WHEN EXISTS(SELECT 1 FROM lecture_video_cards WHERE file_id=files.id)
+  THEN ?=1 ELSE ?=1 END)`;
+
 export async function saveFile(form) {
   const fid = fields(form, "file"),
     path = "/member/reading/" + encodeURIComponent(fid);
@@ -377,9 +380,9 @@ export async function saveFile(form) {
       .run();
   } else {
     await DB.prepare(
-      "INSERT OR IGNORE INTO saved_files(member_id,file_id,saved_at) SELECT ?,id,? FROM files WHERE id=? AND hidden=0 AND (access='public' OR ?=1)",
+      `INSERT OR IGNORE INTO saved_files(member_id,file_id,saved_at) SELECT ?,id,? FROM files WHERE id=? AND hidden=0 AND ${fileAccess}`,
     )
-      .bind(m.id, timestamp(), fid, Number(qualified(m)))
+      .bind(m.id, timestamp(), fid, Number(m.role === "staff" || Boolean(m.dues_paid_this_year)), Number(qualified(m)))
       .run();
   }
   redirect(path);
@@ -397,9 +400,9 @@ export async function rememberPosition(fid, seconds) {
   const m = await requireMember(),
     { DB } = await portalEnv();
   await DB.prepare(
-    `INSERT INTO watch_progress(member_id,file_id,seconds,updated_at) SELECT ?,id,?,? FROM files WHERE id=? AND hidden=0 AND mime LIKE 'video/%' AND (access='public' OR ?=1)
+    `INSERT INTO watch_progress(member_id,file_id,seconds,updated_at) SELECT ?,id,?,? FROM files WHERE id=? AND hidden=0 AND mime LIKE 'video/%' AND ${fileAccess}
     ON CONFLICT(member_id,file_id) DO UPDATE SET seconds=excluded.seconds,updated_at=excluded.updated_at`,
   )
-    .bind(m.id, seconds, timestamp(), fid, Number(qualified(m)))
+    .bind(m.id, seconds, timestamp(), fid, Number(m.role === "staff" || Boolean(m.dues_paid_this_year)), Number(qualified(m)))
     .run();
 }

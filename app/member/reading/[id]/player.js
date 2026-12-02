@@ -2,7 +2,7 @@
 import { useRef } from "react";
 import { rememberPosition } from "../../actions";
 
-export default function Player({ id, position, track }) {
+export default function Player({ id, position, track, poster, autoPlay = false }) {
   const last = useRef(-1),
     pending = useRef(false);
   const save = async (seconds, force = false) => {
@@ -28,6 +28,8 @@ export default function Player({ id, position, track }) {
     <video
       controls
       playsInline
+      poster={poster || undefined}
+      autoPlay={autoPlay}
       preload="metadata"
       style={{ width: "100%", borderRadius: 12, background: "var(--brand-deep)" }}
       src={"/api/files/" + id}

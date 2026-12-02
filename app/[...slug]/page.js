@@ -1,6 +1,7 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
 import BoardList, { BoardAnswerStatus, BoardPrivateBadge } from "../board-list";
+import LectureCards from "../lecture-cards";
 import { CommunityReply, LegalPostAccess } from "../member/consult/legal-reply";
 import { BoardPostFooter, BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
@@ -26,6 +27,7 @@ import {
   listArticles,
   listClinics,
   listEvents,
+  listLectureFiles,
   listPublicFiles,
 } from "../../lib/content-store";
 import { boardPathVisibility, getGalleryPost, hiddenBoardPaths, publicGallery, visibleImportedBoardPost } from "../../lib/site-management";
@@ -189,7 +191,7 @@ const filter = (rows, q) =>
   );
 const byDate = (a, b) => (b.date || "").localeCompare(a.date || "");
 
-async function Listing({ model, q, page, searchType, staffBoard }) {
+async function Listing({ model, q, page, searchType, staffBoard, member }) {
   const { view, path } = model;
   if (view === "clinics") {
     const clinics = await listClinics(q);
@@ -356,16 +358,11 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
     const staticPosts = archive.map((post) => visibleImportedBoardPost(post, visibility, includePrivate))
       .filter(Boolean).map((post) => applyImportedBoardEdit(post, edits));
     rows = [...newArticles, ...files, ...filter(staticPosts, q)].sort(byDate);
-  } else if (view === "lecture" || view === "form") {
-    const includePrivate = Boolean(staffBoard);
-    const [files, posts] = await Promise.all([listPublicFiles(view, q, includePrivate),
-      view === "lecture" ? listResourceBoardPosts("lecture", q, includePrivate) : []]);
-    rows = [...files, ...posts].sort(byDate);
-    if (!q)
-      empty =
-        view === "lecture"
-          ? "공개 강의가 없습니다. 기존 학술동영상과 정회원 자료실에서 강의를 확인하세요."
-          : "공개 서식이 없습니다. 정회원 자료실에서 이용 가능한 서식을 확인하세요.";
+  } else if (view === "lecture") {
+    return <LectureListing path={path} q={q} page={page} searchType={searchType} member={member} />;
+  } else if (view === "form") {
+    rows = await listPublicFiles("form", q);
+    if (!q) empty = "공개 서식이 없습니다. 정회원 자료실에서 이용 가능한 서식을 확인하세요.";
   } else {
     return null;
   }
@@ -374,7 +371,7 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
     const importedSources = new Set(imported.map(post => post.source));
     rows = [...rows.filter(row => !importedSources.has(row.source)), ...filter(imported, q)].sort(byDate);
   }
-  if (["insurance", "notices", "lecture"].includes(view))
+  if (["insurance", "notices"].includes(view))
     return <BoardList rows={rows} path={path} q={q} type={searchType} page={page} empty={empty} />;
   return (
     <>
@@ -386,6 +383,27 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
       <PagedList rows={rows} empty={empty} path={path} q={q} page={page} boardList />
     </>
   );
+}
+
+async function LectureListing({ path, q, page, searchType, member }) {
+  const staff = member?.role === "staff";
+  const [files, posts] = await Promise.all([listLectureFiles(q, member), listResourceBoardPosts("lecture", q, staff)]);
+  const rows = [...files, ...posts].filter(({ title }) => searchType !== "title" || matchesQuery(title, q)).sort(byDate);
+  const perPage = 12;
+  const pages = Math.max(1, Math.ceil(rows.length / perPage));
+  const current = Math.min(page, pages);
+  const href = (p) => boardListHref(path, { q, type: searchType, p });
+  return <>
+    <QueryForm path={path} q={q} label="학술동영상 검색" placeholder="강의 제목 또는 강사명" />
+    {rows.length ? <LectureCards rows={rows.slice((current - 1) * perPage, current * perPage)}
+      listHref={href(current)} signedIn={Boolean(member)} staff={staff} />
+      : <p className="contentEmpty">{q ? "검색 결과가 없습니다." : "등록된 학술동영상이 없습니다."}</p>}
+    {pages > 1 && <nav className="contentPager" aria-label="학술동영상 페이지">
+      {current > 1 && <Link href={href(current - 1)}>이전</Link>}
+      <span>{current} / {pages}</span>
+      {current < pages && <Link href={href(current + 1)}>다음</Link>}
+    </nav>}
+  </>;
 }
 async function Gallery({ q, page, staff }) {
   const posts = filter(await publicGallery(Boolean(staff)), q);
@@ -672,6 +690,7 @@ export default async function ContentPage({ params, searchParams }) {
                 page={page}
                 searchType={query.type}
                 staffBoard={staffBoard}
+                member={member}
               />
             )}
             {!isBoardPost && <ActionLinks links={links} />}
