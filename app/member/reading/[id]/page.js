@@ -62,8 +62,7 @@ export default async function Reading({ params, searchParams }) {
         .filter(Boolean)
         .join(" · ")}
     >
-      {staff && <><Note code={query.note} /><PublicBoardPostTools post={{ path, title: f.name, boardHidden: Boolean(f.hidden) }}
-        fileBoard={["insurance", "lecture"].includes(f.kind) ? f.kind : "files"} /></>}
+      {staff && <Note code={query.note} />}
       <section className="box">
         {f.mime.startsWith("video/") && (
           <Player
@@ -102,6 +101,8 @@ export default async function Reading({ params, searchParams }) {
         </div>
       </section>
       <Link href="/member/documents">자료 목록</Link>
+      {staff && <PublicBoardPostTools post={{ path, title: f.name, boardHidden: Boolean(f.hidden) }}
+        fileBoard={["insurance", "lecture"].includes(f.kind) ? f.kind : "files"} />}
     </Frame>
   );
 }

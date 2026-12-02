@@ -1,6 +1,6 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
-import BoardList from "../board-list";
+import BoardList, { BoardPrivateBadge } from "../board-list";
 import { BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor, PublicBoardPostTools } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
 import { publicBoardForPath, publicBoardPaths } from "../../lib/public-boards";
@@ -371,8 +371,7 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
     rows = [...rows.filter(row => !importedSources.has(row.source)), ...filter(imported, q)].sort(byDate);
   }
   if (["insurance", "notices", "lecture"].includes(view))
-    return <BoardList rows={rows} path={path} q={q} type={searchType} page={page} empty={empty}
-      actions={staffBoard ? (post) => <PublicBoardPostTools post={post} fileBoard={staffBoard} /> : undefined} />;
+    return <BoardList rows={rows} path={path} q={q} type={searchType} page={page} empty={empty} />;
   return (
     <>
       <QueryForm
@@ -396,13 +395,13 @@ async function Gallery({ q, page, staff }) {
       <div className="contentGallery">
         {posts.slice((current - 1) * perPage, current * perPage).map(post => (
           <article key={post.path}>
-          <Link href={post.path}>
-            <figure>
-              {post.cover && <img src={post.cover} alt="" loading="lazy" width="640" height="400" />}
-              <figcaption>{post.title}</figcaption>
-            </figure>
-          </Link>
-          {staff && <PublicBoardPostTools post={post} />}
+            <Link href={post.path}>
+              <figure>
+                {post.cover && <img src={post.cover} alt="" loading="lazy" width="640" height="400" />}
+                <figcaption>{post.title}</figcaption>
+              </figure>
+            </Link>
+            {post.boardHidden && <BoardPrivateBadge />}
           </article>
         ))}
       </div>
@@ -605,7 +604,6 @@ export default async function ContentPage({ params, searchParams }) {
             {staffBoard && <BoardPublicNote code={query.note} />}
             {composing ? <PublicBoardEditor board={staffBoard} query={query} /> : <>
             {staffBoard && <BoardWriteButton board={staffBoard} />}
-            {staff && isBoardPost && <PublicBoardPostTools post={model} />}
             {model.group && !isBoardPost && !isConferenceArchive && (
               <div className="contentMeta">
                 <span>{model.group}</span>
@@ -670,6 +668,7 @@ export default async function ContentPage({ params, searchParams }) {
               <ConferenceApplication event={model.registrationEvent} note={query.note} publicPage />
             </div>}
             {model.path === "/news/gallery" && <Gallery q={q} page={page} staff={staff} />}
+            {staff && isBoardPost && <PublicBoardPostTools post={model} />}
             </>}
           </div>
         )}
