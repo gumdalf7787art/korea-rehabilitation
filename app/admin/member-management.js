@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ChevronRight, Download, Users, Wallet } from "lucide-react";
-import { getMemberCounts, getMemberRoster, memberReportYear, memberRosterColumns, memberRosterPageSize } from "../../lib/member-management";
-import { dateKR, koreaYear, money } from "../../lib/portal";
+import { ChartLine, ChevronRight, Download, Users, Wallet } from "lucide-react";
+import { getMemberCounts, getMemberDuesTrend, getMemberRoster, memberReportYear, memberRosterColumns, memberRosterPageSize } from "../../lib/member-management";
+import { dateKR, koreaYear, money, timestamp } from "../../lib/portal";
 import { Empty, Field } from "../member/ui";
 import { confirmMemberDues } from "./actions";
 import { managementUrl } from "./management-url";
+import MemberDuesTrend from "./member-dues-trend";
 import "./member-management.css";
 
 const url = (params) => managementUrl("members", params);
@@ -82,8 +83,9 @@ export default async function MemberManagement({ db, params, off }) {
   const year = memberReportYear(params.year);
   const currentYear = koreaYear();
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
-  const list = params.list === "paid" ? "paid" : params.list === "all" || search ? "all" : "";
+  const list = ["paid", "trend"].includes(params.list) ? params.list : params.list === "all" || search ? "all" : "";
   const { total, paid } = await getMemberCounts(db, year);
+  const trend = list === "trend";
   const lastYear = Math.max(currentYear, year);
   return <div className="memberAdmin">
     <nav className="memberAdminSummary" aria-label="회원 현황">
@@ -95,8 +97,12 @@ export default async function MemberManagement({ db, params, off }) {
         <span><Wallet size={20} aria-hidden="true" /> {year}년 연회비 납부 회원</span>
         <strong>{countLabel(paid)}</strong><ChevronRight size={18} aria-hidden="true" />
       </Link>
+      <Link href={url({ list: "trend", year })} aria-current={trend ? "page" : undefined}>
+        <span><ChartLine size={20} aria-hidden="true" /> 회원 변화 추이</span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </Link>
     </nav>
-    <section className="box memberAdminControls" aria-label="회원 검색 및 연회비 조회">
+    {!trend && <section className="box memberAdminControls" aria-label="회원 검색 및 연회비 조회">
       <form action="/member" className="memberAdminControl">
         <ManagementFields list="paid" />
         <Field title="연회비 납부 연도">
@@ -114,7 +120,8 @@ export default async function MemberManagement({ db, params, off }) {
         <button>회원 검색</button>
         {search && <Link href={url({ list, year })}>검색 지우기</Link>}
       </form>
-    </section>
-    {list && <MemberRoster {...{ db, list, year, search, currentYear }} page={off / per + 1} />}
+    </section>}
+    {trend ? <MemberDuesTrend rows={await getMemberDuesTrend(db, currentYear, timestamp())} currentYear={currentYear} />
+      : list && <MemberRoster {...{ db, list, year, search, currentYear }} page={off / per + 1} />}
   </div>;
 }
