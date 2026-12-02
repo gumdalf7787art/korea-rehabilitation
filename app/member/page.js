@@ -304,7 +304,7 @@ export default async function MyPage({ searchParams }) {
         <MemberSidebar member={member} view={view} tab={tab} />
         <div className="memberWorkspaceContent">
           <header className="memberWorkspaceHeading">
-            <h1>{view === "manage" ? managementSections[tab] : views[view].title}</h1>
+            <h1>{view === "manage" ? (["files", "consult"].includes(tab) ? primaryManagement.boards : managementSections[tab]) : views[view].title}</h1>
             {view === "dashboard" && <p>{member.name} 회원님의 학술대회 등록과 연회비 현황을 확인하세요.</p>}
           </header>
           {view !== "manage" && <Note code={note} />}

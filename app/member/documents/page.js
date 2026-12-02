@@ -7,6 +7,7 @@ import {
 import Link from "next/link";
 import BoardList from "../../board-list";
 import { Frame } from "../ui";
+import { listResourceBoardPosts } from "../../../lib/board-posts";
 export const metadata = { title: "자료 찾기" };
 export default async function Documents({ searchParams }) {
   const q = await searchParams,
@@ -16,11 +17,13 @@ export default async function Documents({ searchParams }) {
       .trim()
       .slice(0, 100),
     event = String(q.event ?? "").slice(0, 80);
-  const files = await DB.prepare(
+  const [files, posts] = await Promise.all([DB.prepare(
     "SELECT id,name,description,speaker,topic,access,created_at FROM files WHERE hidden=0 AND (access='public' OR ?=1) AND (?='' OR event_id=?) AND instr(lower(name||' '||topic||' '||speaker||' '||description),lower(?))>0 ORDER BY created_at DESC",
   )
     .bind(Number(qualified(member)), event, event, term)
-    .all();
+    .all(), event ? [] : listResourceBoardPosts("files", term)]);
+  const rows = [...files.results.map(f => ({path: "/member/reading/"+f.id, title: f.name, date: f.created_at.slice(0,10)})), ...posts]
+    .sort((a, b) => b.date.localeCompare(a.date));
   return (
     <Frame
       title="자료실"
@@ -31,7 +34,7 @@ export default async function Documents({ searchParams }) {
       )}
       <BoardList path="/member/documents" q={term} event={event} type={q.type}
         page={Math.max(1, parseInt(q.p,10)||1)}
-        rows={files.results.map(f => ({path: "/member/reading/"+f.id, title: f.name, date: f.created_at.slice(0,10)}))} />
+        rows={rows} />
     </Frame>
   );
 }

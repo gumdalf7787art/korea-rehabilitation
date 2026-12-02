@@ -1,5 +1,7 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import BoardList from "../board-list";
+import WritingContent from "@gumdalf7787art/website-writing-module/renderer";
+import { boardMediaBase, getResourceBoardPost, listResourceBoardPosts } from "../../lib/board-posts";
 import ConferenceContent from "../conference-content";
 import ConferenceApplication from "../conference-application";
 import ConferenceCards from "../conference-cards";
@@ -41,6 +43,8 @@ async function resolvePage(slug) {
   if (slug.length === 3 && (await hiddenBoardPaths()).has(path)) return null;
   if (index.has(path)) return index.get(path);
   if (slug.length === 3 && path.startsWith("/news/gallery/")) return getGalleryPost(slug[2]);
+  if (slug.length === 3 && path.startsWith("/education/library/")) return getResourceBoardPost("lecture", slug[2]);
+  if (slug.length === 3 && path.startsWith("/member/documents/")) return getResourceBoardPost("files", slug[2]);
   if (slug.length === 3 && slug[0] === "education" && slug[1] === "event")
     return getPublicEvent(slug[2]);
   if (
@@ -232,15 +236,17 @@ async function Listing({ model, q, page, searchType }) {
           />
         </>
       );
-    const [dbArticles, events, files, gallery, hidden] = await Promise.all([
+    const [dbArticles, events, files, gallery, hidden, lectures, documents] = await Promise.all([
       listArticles("", q),
       listEvents(q),
       listPublicFiles("", q),
       publicGallery(),
       hiddenBoardPaths(),
+      listResourceBoardPosts("lecture", q),
+      listResourceBoardPosts("files", q),
     ]);
     const staticResults = searchContent(q).filter(({ path }) => !path.startsWith("/news/gallery/") && !hidden.has(path));
-    rows = [...dbArticles, ...events, ...files, ...staticResults, ...filter(gallery, q)];
+    rows = [...dbArticles, ...events, ...files, ...staticResults, ...filter(gallery, q), ...lectures, ...documents];
     const kinds = [
       [
         "education",
@@ -326,7 +332,8 @@ async function Listing({ model, q, page, searchType }) {
     const hidden = await hiddenBoardPaths();
     rows = [...newArticles, ...files, ...filter(archive, q).filter(({ path }) => !hidden.has(path))].sort(byDate);
   } else if (view === "lecture" || view === "form") {
-    rows = await listPublicFiles(view, q);
+    const [files, posts] = await Promise.all([listPublicFiles(view, q), view === "lecture" ? listResourceBoardPosts("lecture", q) : []]);
+    rows = [...files, ...posts].sort(byDate);
     if (!q)
       empty =
         view === "lecture"
@@ -491,6 +498,8 @@ const boardNames = {
   "/news/gallery": "포토갤러리",
   "/insurance/notices": "보험",
   "/insurance/post": "보험",
+  "/education/library": "학술동영상",
+  "/member/documents": "자료실",
 };
 
 function ConferenceArchive({ model }) {
@@ -575,13 +584,14 @@ export default async function ContentPage({ params, searchParams }) {
             )}
             {model.legacyHtml && <div className="legacyBody" dangerouslySetInnerHTML={{__html: model.legacyHtml}} />}
             {model.conferenceBlocks && <ConferenceContent blocks={model.conferenceBlocks} />}
+            {model.boardBlocks?.length > 0 && <WritingContent blocks={model.boardBlocks} mediaBaseUrl={boardMediaBase} />}
             {model.registrationEvent && !model.conferenceBlocks?.length && model.registrationEvent.description && (
               <p>{model.registrationEvent.description}</p>
             )}
             {model.paragraphs?.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
-            {isBoardPost && !model.membersOnly && !model.legacyHtml && !model.paragraphs?.length && (
+            {isBoardPost && !model.membersOnly && !model.legacyHtml && !model.paragraphs?.length && !model.boardBlocks?.length && !model.images?.length && (
               <p>{model.description}</p>
             )}
             {model.images?.map((src, index) => (

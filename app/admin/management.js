@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { managementUrl } from "./management-url";
 import Banners from "./banners";
-import BoardManagement from "./boards";
+import BoardManagement, { managedImportedBoard } from "./boards";
+import BoardNavigation from "./board-navigation";
+import BoardPostManager, { isBoardComposing } from "./board-post-manager";
 import ClinicAdmin from "./editor/panel";
 import EditEvent from "./events/[id]/panel";
 
@@ -43,7 +45,6 @@ async function Consultations({ db, off, board }) {
       <section className="box">
         <h2>비공개 문의</h2>
         <nav className="sections" aria-label="문의 분류">
-          <Link href={managementUrl("boards")}>게시판 관리</Link>
           {[["", "전체"], ["qa", "Q&A게시판"], ["insurance", "보험상담"]].map(([key, title]) =>
             <Link key={key} aria-current={board === key ? "page" : undefined}
               href={managementUrl("consult", { board: key })}>{title}</Link>
@@ -102,7 +103,9 @@ async function Consultations({ db, off, board }) {
     </>
   );
 }
-async function Files({ db, off, kind }) {
+async function Files({ db, off, kind, params }) {
+  const board = kind ? "lecture" : "files";
+  if (isBoardComposing(params)) return <BoardPostManager db={db} board={board} query={params} />;
   const list = await db
     .prepare(
       "SELECT id,name,access,hidden,created_at FROM files WHERE (?='' OR kind=?) ORDER BY created_at DESC LIMIT ? OFFSET ?",
@@ -114,13 +117,9 @@ async function Files({ db, off, kind }) {
     .all();
   return (
     <>
-      <section className="box">
-        <h2>{kind ? "학술동영상 등록" : "자료 등록"}</h2>
-        <nav className="sections" aria-label="자료 분류">
-          <Link href={managementUrl("boards")}>게시판 관리</Link>
-          <Link href={managementUrl("files")} aria-current={!kind ? "page" : undefined}>자료실</Link>
-          <Link href={managementUrl("files", { kind: "lecture" })} aria-current={kind ? "page" : undefined}>학술동영상</Link>
-        </nav>
+      <BoardPostManager db={db} board={board} query={params} />
+      <details className="box boardAdminUpload">
+        <summary>{kind ? "학술동영상 파일 등록" : "자료 파일 등록"}</summary>
         <form action={upload} className="stack">
           <input type="hidden" name="kindFilter" value={kind} />
           <Field title="자료명" name="name" required maxLength={180} />
@@ -176,7 +175,7 @@ async function Files({ db, off, kind }) {
           </details>
           <button>자료 게시</button>
         </form>
-      </section>
+      </details>
       <section className="box">
         <h2>게시 자료</h2>
         {list.results.length ? (
@@ -214,9 +213,12 @@ export default async function Management({ query: q, tab }) {
   const off = (Math.min(100000, Math.max(1, parseInt(q.p, 10) || 1)) - 1) * per;
   const { DB: db } = await portalEnv();
   const board = ["qa", "insurance"].includes(q.board) ? q.board : "";
-  const Component = { consult: Consultations, files: Files }[tab];
+  const kind = q.kind === "lecture" ? "lecture" : "";
+  const activeBoard = tab === "boards" ? managedImportedBoard(q.board) : tab === "files" ? kind || "files"
+    : tab === "consult" ? (board === "insurance" ? "consult" : board) : null;
   return (
     <div className="memberManagement">
+      {["boards", "files", "consult"].includes(tab) && <BoardNavigation active={activeBoard} />}
       {tab !== "boards" && <Note code={q.note} />}
       {tab === "banners" ? <Banners db={db} query={q} />
         : tab === "events" && typeof q.event === "string" ? <EditEvent id={q.event} />
@@ -224,7 +226,8 @@ export default async function Management({ query: q, tab }) {
         : tab === "members" ? <MemberManagement db={db} params={q} off={off} />
         : tab === "boards" ? <BoardManagement db={db} query={q} />
         : tab === "clinics" ? <ClinicAdmin />
-        : <Component db={db} off={off} query={query} board={board} kind={q.kind === "lecture" ? "lecture" : ""} />}
+        : tab === "files" ? <Files db={db} off={off} kind={kind} params={q} />
+        : <Consultations db={db} off={off} board={board} />}
     </div>
   );
 }

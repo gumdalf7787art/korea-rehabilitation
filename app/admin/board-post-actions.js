@@ -1,0 +1,47 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { fields, portalEnv, requireStaff } from "../../lib/portal";
+import { readBoardPost, saveBoardPost } from "../../lib/board-posts";
+import { boardAdminUrl } from "./board-navigation";
+
+function validSource(source) {
+  if (!source) return true;
+  try {
+    return source.length <= 1800 && ["http:", "https:"].includes(new URL(source).protocol);
+  } catch {
+    return false;
+  }
+}
+
+export async function submitBoardPost(board, postId, version, _previous, form) {
+  await requireStaff();
+  if (!["notices", "insurance", "gallery", "lecture", "files"].includes(board)) {
+    return { error: "게시판을 확인해 주세요." };
+  }
+  const { DB: db, FILES: files } = await portalEnv();
+  const title = fields(form, "title");
+  const summary = fields(form, "summary");
+  const effective = fields(form, "effective");
+  const source = fields(form, "source");
+  const encoded = fields(form, "blocks");
+  if (!title || title.length > 200 || summary.length > 500 || encoded.length > 750000
+      || (effective && !/^\d{4}-\d{2}-\d{2}$/.test(effective))
+      || !validSource(source)) {
+    return { error: "제목, 요약, 날짜와 주소를 확인해 주세요." };
+  }
+  const previous = postId ? await readBoardPost(db, board, postId) : null;
+  if (postId && previous?.updated_at !== version) {
+    return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
+  }
+  try {
+    const saved = await saveBoardPost({
+      db, files, board, previous, title, summary, effective, source, published: Number(form.has("publish")),
+      input: JSON.parse(encoded),
+    });
+    if (!saved) return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
+  } catch (error) {
+    return { error: error instanceof SyntaxError ? "본문 형식을 확인해 주세요." : error.message };
+  }
+  redirect(boardAdminUrl(board, { note: "saved" }));
+}

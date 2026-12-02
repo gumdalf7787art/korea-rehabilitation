@@ -1,0 +1,25 @@
+.boardAdminNav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.portal .boardAdminNav a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  min-height: 72px; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: white; color: var(--brand-deep); text-decoration: none; overflow-wrap: anywhere;
+}
+.portal .boardAdminNav a:hover { background: var(--brand-tint); }
+.portal .boardAdminNav a[aria-current="page"] { background: var(--brand-deep); color: white; border-color: var(--brand-deep); }
+.boardAdminHeading, .boardAdminRows li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.boardAdminHeading { margin-bottom: 14px; }
+.portal .boardAdminHeading h2 { margin: 0; }
+.boardAdminHeading .action { gap: 7px; }
+.boardAdminSearch { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.boardAdminRows p { margin: 4px 0 0; }
+.boardAdminRows strong, .boardAdminRows a { overflow-wrap: anywhere; }
+.boardAdminUpload summary { font-weight: 700; }
+.boardAdminUpload form { margin-top: 14px; }
+.boardPostCompose form { min-width: 0; }
+.boardPostCompose form > p { margin-block: 0; }
+.boardPostCompose .writing-editor { min-width: 0; }
+.portal .boardPostCompose .writing-editor button:disabled { cursor: not-allowed; }
+@media (max-width: 700px) {
+  .boardAdminNav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .portal .boardAdminNav a { min-height: 58px; padding: 8px; font-size: 14px; }
+}
