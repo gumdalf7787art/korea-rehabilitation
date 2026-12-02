@@ -17,7 +17,7 @@ export default async function EditEvent({ id }) {
       <section className="box">
         <EventForm event={e} />
       </section>
-      <Link href={managementUrl("events")}>행사 관리 목록</Link>
+      <Link href={managementUrl("events", { conference: e.id })}>행사 관리로 돌아가기</Link>
     </>
   );
 }

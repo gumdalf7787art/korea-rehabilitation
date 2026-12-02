@@ -45,22 +45,23 @@ export async function confirmRegistration(form) {
   await requireStaff();
   const { DB } = await portalEnv(),
     reg = fields(form, "registration"),
-    type = fields(form, "type");
-  if (!["paid", "attended"].includes(type)) withNote(back("events"), "invalid");
+    type = fields(form, "type"),
+    conference = fields(form, "conference"),
+    filter = fields(form, "filter"),
+    query = fields(form, "q").slice(0, 120),
+    page = Math.min(100000, Math.max(1, parseInt(fields(form, "p"), 10) || 1));
+  const destination = back("events", conference ? { conference, pane: "roster",
+    ...(filter === "unpaid" && { filter }), ...(query && { q: query }), ...(page > 1 && { p: page }),
+  } : {});
+  if (!conference || !["paid", "attended"].includes(type)) withNote(destination, "invalid");
   const stmt =
     type === "paid"
-      ? "UPDATE registrations SET paid_at=? WHERE id=? AND status='registered' AND fee>0 AND paid_at IS NULL"
-      : "UPDATE registrations SET attended_at=? WHERE id=? AND status='registered' AND attended_at IS NULL AND EXISTS(SELECT 1 FROM events WHERE id=registrations.event_id AND starts_at<=?)";
+      ? "UPDATE registrations SET paid_at=? WHERE id=? AND event_id=? AND status='registered' AND fee>0 AND paid_at IS NULL"
+      : "UPDATE registrations SET attended_at=? WHERE id=? AND event_id=? AND status='registered' AND attended_at IS NULL AND EXISTS(SELECT 1 FROM events WHERE id=registrations.event_id AND starts_at<=?)";
   const now = timestamp(),
-    args = type === "paid" ? [now, reg] : [now, reg, now];
-  finish(
-    "events",
-    (
-      await DB.prepare(stmt)
-        .bind(...args)
-        .run()
-    ).meta.changes,
-  );
+    args = type === "paid" ? [now, reg, conference] : [now, reg, conference, now];
+  const { meta } = await DB.prepare(stmt).bind(...args).run();
+  withNote(destination, meta.changes ? "saved" : "unavailable");
 }
 export async function respond(form) {
   const staff = await requireStaff(),

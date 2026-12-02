@@ -1,0 +1,99 @@
+.conferenceManagementNav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.portal .conferenceManagementTile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 80px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: var(--brand-deep);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.portal .conferenceManagementTile:hover { background: var(--brand-tint); }
+.portal .conferenceManagementTile[aria-current="page"] {
+  border-color: var(--brand-deep);
+  background: var(--brand-deep);
+  color: white;
+}
+.conferenceAdminList li,
+.conferenceAdminHeader,
+.conferenceRosterRowHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+.conferenceAdminList p, .conferenceRosterRowHead p { margin: 3px 0 0; }
+.conferenceAdminList .action, .conferenceAdminActions .action { gap: 7px; }
+.conferenceAdminHeader h2 { margin: 8px 0 5px; overflow-wrap: anywhere; }
+.conferenceAdminHeader p { margin: 4px 0; }
+.portal .conferenceAdminMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.conferenceAdminMetrics div, .conferenceReminderMessage {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.conferenceAdminMetrics dd {
+  margin: 4px 0 0;
+  color: var(--brand-deep);
+  font-size: clamp(17px, 2.3vw, 27px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.conferenceReminderMessage p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.portal .conferenceReminder button:disabled { opacity: .55; cursor: default; }
+.conferenceRosterSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.conferenceRosterFilters { margin-bottom: 10px; }
+.conferenceRosterFilters [aria-current="page"] { font-weight: 750; }
+.conferenceRosterBadges { display: flex; flex-wrap: wrap; gap: 4px; }
+.portal .conferenceRosterUnpaid { color: #9b2436; background: #faeaed; }
+.portal .conferenceRosterDetails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.conferenceRosterDetails dd { margin: 3px 0 0; }
+.eventTrendScroll { overflow-x: auto; }
+.eventTrend svg { display: block; width: 100%; min-width: 495px; max-height: 420px; }
+.eventTrend svg text { fill: var(--muted); font-size: 12px; }
+.eventTrendLegend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0; margin: 8px 0 16px; list-style: none; }
+.eventTrendLegend li { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.eventTrendLegend i { width: 20px; border-top-width: 3px; flex: none; }
+.eventTrend table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; }
+.eventTrend :is(th, td) { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; }
+.eventTrend th { min-width: 80px; }
+@media (max-width: 640px) {
+  .conferenceManagementNav, .portal .conferenceAdminMetrics { gap: 6px; }
+  .portal .conferenceManagementTile {
+    grid-template-columns: 1fr;
+    align-content: center;
+    min-height: 88px;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .conferenceManagementTile svg:last-child { display: none; }
+  .conferenceAdminMetrics div { padding: 7px; }
+  .conferenceAdminMetrics dt { font-size: 12px; }
+}

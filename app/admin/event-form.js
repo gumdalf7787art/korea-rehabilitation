@@ -88,7 +88,8 @@ export default function EventForm({ event = {} }) {
         setError(result?.error || "저장 응답을 받지 못했습니다. 잠시 후 다시 저장해 주세요.");
         return;
       }
-      window.location.assign(managementUrl("events", { note: "saved" }));
+      const conference = data.mode === "edit" ? event.id : data.request_id;
+      window.location.assign(managementUrl("events", { conference, note: "saved" }));
     } catch {
       setError("서버와 연결되지 않았습니다. 잠시 후 다시 저장해 주세요.");
     } finally {
