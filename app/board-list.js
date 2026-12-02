@@ -6,7 +6,11 @@ export function BoardPrivateBadge() {
   return <span className="boardToolsPrivate">비공개</span>;
 }
 
-export default function BoardList({rows, path, q = "", type = "", page = 1, empty, event, external = false}) {
+export function BoardAnswerStatus({ answered }) {
+  return <span className="boardAnswerStatus" data-complete={answered}>{answered ? "답변 완료" : "답변 대기"}</span>;
+}
+
+export default function BoardList({rows, path, q = "", type = "", page = 1, empty, event, external = false, titleOnly = false}) {
   const result = (external || type === "title") && q
     ? rows.filter(row => row.title.toLocaleLowerCase().includes(q.toLocaleLowerCase()))
     : rows;
@@ -20,8 +24,8 @@ export default function BoardList({rows, path, q = "", type = "", page = 1, empt
     <div className="boardBar"><div><strong>리스트 전체보기</strong>　 Total <b>{result.length}</b></div>
       <form action={path} role="search">
         {event && <input type="hidden" name="event" value={event} />}
-        {!external && <select name="type" aria-label="검색 범위" defaultValue={type}><option value="">전체</option><option value="title">제목</option></select>}
-        <input type="search" name="q" aria-label={external ? "기사 제목 검색" : "게시물 검색어"} defaultValue={q} maxLength={100} />
+        {!external && !titleOnly && <select name="type" aria-label="검색 범위" defaultValue={type}><option value="">전체</option><option value="title">제목</option></select>}
+        <input type="search" name="q" aria-label={external ? "기사 제목 검색" : titleOnly ? "게시물 제목 검색" : "게시물 검색어"} defaultValue={q} maxLength={100} />
         <button aria-label="게시물 검색"><Search size={18}/></button>
       </form>
     </div>
@@ -30,7 +34,8 @@ export default function BoardList({rows, path, q = "", type = "", page = 1, empt
         <td>{result.length-start-i}</td>
         <td>{external ? <a href={row.path} target="_blank" rel="noopener noreferrer">{row.title}</a>
           : <Link href={boardPostHref(row.path, pageLink(current))}>{row.title}</Link>}
-          {row.boardHidden && <BoardPrivateBadge />}</td>
+          {row.boardHidden && <BoardPrivateBadge />}
+          {typeof row.answered === "boolean" && <BoardAnswerStatus answered={row.answered} />}</td>
         <td>{(external ? row.source : row.author) || "—"}</td>
         <td>{row.date?.replaceAll("-",".") || "—"}</td>
         {!external && <td>{row.views ?? "—"}</td>}

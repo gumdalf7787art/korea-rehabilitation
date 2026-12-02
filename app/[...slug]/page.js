@@ -1,6 +1,7 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
-import BoardList, { BoardPrivateBadge } from "../board-list";
+import BoardList, { BoardAnswerStatus, BoardPrivateBadge } from "../board-list";
+import { LegalPostAccess, LegalReply } from "../member/consult/legal-reply";
 import { BoardPostFooter, BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
 import { boardListHref, boardPostHref, isCommunityBoard, publicBoardForPath, publicBoardNames, publicBoardPaths } from "../../lib/public-boards";
@@ -42,10 +43,10 @@ const index = new Map(
   [...publicPages, searchPage].map((page) => [page.path, page]),
 );
 
-async function resolvePage(slug, includePrivate = false) {
+async function resolvePage(slug, includePrivate = false, memberId = null) {
   const path = "/" + slug.join("/");
   const community = slug.length === 4 && publicBoardForPath(path);
-  if (isCommunityBoard(community)) return getCommunityBoardPost(community, slug[3], includePrivate);
+  if (isCommunityBoard(community)) return getCommunityBoardPost(community, slug[3], includePrivate, memberId);
   const status = slug.length === 3 ? (await boardPathVisibility()).get(path) : undefined;
   if (status === "deleted" || (status === "private" && !includePrivate)) return null;
   if (index.has(path)) {
@@ -567,6 +568,7 @@ function BoardPostTitle({ model, board }) {
             ? <time dateTime={model.date}>{model.date.replaceAll("-", ".")}</time>
             : "—"}</span>
           <span>조회수 {model.views?.toLocaleString("ko-KR") ?? "—"}</span>
+          {model.legal && <BoardAnswerStatus answered={model.legal.answered} />}
         </div>
       </div>
     </header>
@@ -576,8 +578,9 @@ function BoardPostTitle({ model, board }) {
 export default async function ContentPage({ params, searchParams }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const managedBoard = publicBoardForPath("/" + slug.join("/"));
-  const staff = Boolean(managedBoard && (await currentMember())?.role === "staff");
-  const model = await resolvePage(slug, staff);
+  const member = managedBoard ? await currentMember() : null;
+  const staff = member?.role === "staff";
+  const model = await resolvePage(slug, staff, member?.id);
   if (!model) notFound();
   const staffBoard = staff && model.path === publicBoardPaths[managedBoard] ? managedBoard : null;
   const composing = staffBoard && isPublicBoardEditing(query);
@@ -606,7 +609,10 @@ export default async function ContentPage({ params, searchParams }) {
         ) : (
           <div className="contentBody">
             {staffBoard && <BoardPublicNote code={query.note} />}
-            {composing ? <PublicBoardEditor board={staffBoard} query={query} /> : <>
+            {model.contentRestricted ? <>
+              <LegalPostAccess path={model.path} signedIn={Boolean(member)} />
+              <BoardPostFooter post={model} list={query.list} />
+            </> : composing ? <PublicBoardEditor board={staffBoard} query={query} /> : <>
             {staffBoard && <BoardWriteButton board={staffBoard} />}
             {model.group && !isBoardPost && !isConferenceArchive && (
               <div className="contentMeta">
@@ -673,6 +679,7 @@ export default async function ContentPage({ params, searchParams }) {
               <ConferenceApplication event={model.registrationEvent} note={query.note} publicPage />
             </div>}
             {model.path === "/news/gallery" && <Gallery q={q} page={page} staff={staff} />}
+            {model.legal && <LegalReply post={model.legal} staff={staff} note={query.note} />}
             {isBoardPost && <BoardPostFooter post={model} list={query.list} staff={staff} />}
             </>}
           </div>

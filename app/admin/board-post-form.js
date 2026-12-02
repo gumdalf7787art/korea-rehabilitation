@@ -26,7 +26,8 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
   });
 
   async function uploadImage(file) {
-    const response = await fetch(mediaBaseUrl, { method: "POST", body: file }).catch(() => null);
+    const uploadUrl = board === "consult" ? mediaBaseUrl + "?board=consult" : mediaBaseUrl;
+    const response = await fetch(uploadUrl, { method: "POST", body: file }).catch(() => null);
     const data = await response?.json().catch(() => null);
     if (!response?.ok || !data?.key) throw new Error(data?.error || "이미지를 올리지 못했습니다. 다시 시도해 주세요.");
     return { key: data.key };
@@ -40,7 +41,9 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
     <form action={save} className="stack" aria-busy={pending || uploading} onReset={(event) => event.preventDefault()}>
       <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
       <Field title="제목" name="title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
-      {isCommunityBoard(board) && <p className="muted">게시물은 누구나 볼 수 있습니다. 개인을 식별할 수 있는 정보는 입력하지 마세요.</p>}
+      {isCommunityBoard(board) && <p className="muted">{board === "consult"
+        ? "제목은 공개됩니다. 본문과 답변은 작성자와 관리자만 볼 수 있습니다."
+        : "게시물은 누구나 볼 수 있습니다. 개인을 식별할 수 있는 정보는 입력하지 마세요."}</p>}
       {hasArticleDetails && <Field title="요약 (선택)"><textarea {...detailInput("summary")} rows={2} maxLength={500} /></Field>}
       {board === "gallery" && !imported && <p className="muted">본문의 첫 사진을 게시물 대표 사진으로 사용합니다.</p>}
       <WritingEditor blocks={blocks} title={title} onChange={setBlocks} uploading={uploading} locked={pending}

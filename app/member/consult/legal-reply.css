@@ -1,0 +1,14 @@
+.legalPostAccess, .legalReplyEntry { padding: 16px; border: 1px solid #d4dfee; border-radius: 10px; background: #f4f7fb; }
+.legalPostAccess { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.legalPostAccess p { margin: 0; }
+.legalPostAccess a { font-weight: 700; text-decoration: underline; }
+.legalReply.portal { width: 100%; margin: 32px 0 0; padding: 0; }
+.legalReplyEntry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.legalReplyMeta { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.legalReplyMeta time { color: var(--muted); font-size: 13px; }
+.legalReplyEntry p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.legalReplyForm, .legalReplyComplete { margin-top: 15px; }
+.legalReplyForm .actions, .legalReplyComplete { justify-content: flex-end; }
+.boardAnswerStatus { display: inline-block; padding: 3px 7px; border-radius: 5px; background: #f2f4f7; color: #4a576c; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.boardList .boardAnswerStatus { margin-inline-start: 6px; }
+.boardAnswerStatus[data-complete="true"] { background: #e4edf9; color: #122947; }

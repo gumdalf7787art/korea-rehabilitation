@@ -3,7 +3,7 @@ import { currentMember, id, portalEnv } from "../../lib/portal";
 
 const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-export async function uploadWritingImage(request, prefix, limit, { memberUpload = false } = {}) {
+export async function uploadWritingImage(request, prefix, limit, { memberUpload = false, board } = {}) {
   const member = await currentMember();
   if ((!memberUpload && member?.role !== "staff") || !member || request.headers.get("origin") !== new URL(request.url).origin) {
     return Response.json({ error: "이미지를 올릴 권한이 없습니다." }, { status: 403 });
@@ -30,7 +30,7 @@ export async function uploadWritingImage(request, prefix, limit, { memberUpload 
   const { FILES } = await portalEnv();
   await FILES.put(prefix + key, body, {
     httpMetadata: { contentType },
-    ...(memberUpload ? { customMetadata: { owner: member.id } } : {}),
+    ...(memberUpload ? { customMetadata: { owner: member.id, ...(board && { board }) } } : {}),
   });
   return Response.json({ key });
 }

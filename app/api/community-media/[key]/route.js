@@ -8,14 +8,17 @@ export async function GET(_request, { params }) {
   const { key } = await params;
   if (!noticeImagePattern.test(key)) return missing();
   const { DB, FILES } = await portalEnv();
-  const publicPost = await DB.prepare(
-    `SELECT 1 FROM community_board_media m JOIN community_board_posts p ON p.id=m.post_id
-     WHERE m.image_key=? AND p.published=1 LIMIT 1`
-  ).bind(key).first();
-  if (!publicPost) {
-    const member = await currentMember();
-    if (!member) return missing();
-    if (member.role !== "staff") {
+  const member = await currentMember();
+  if (member?.role !== "staff") {
+    const access = await DB.prepare(
+      `SELECT max(p.board='consult') AS legal, max(p.board='consult' AND p.author_id=?1) AS legal_owner,
+       max(p.board='qa' AND p.published=1) AS public_qa
+       FROM community_board_media m JOIN community_board_posts p ON p.id=m.post_id WHERE m.image_key=?2`
+    ).bind(member?.id ?? null, key).first();
+    if (access.legal) {
+      if (!access.legal_owner) return missing();
+    } else if (!access.public_qa) {
+      if (!member) return missing();
       const image = await FILES.head("community-media/" + key);
       if (image?.customMetadata?.owner !== member.id) return missing();
     }

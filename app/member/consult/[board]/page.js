@@ -6,6 +6,7 @@ import { currentMember, requireMember } from "../../../../lib/portal";
 import { listCommunityBoardPosts } from "../../../../lib/board-posts";
 import { publicBoardNames, publicBoardUrl } from "../../../../lib/public-boards";
 import LegalIntroduction from "../legal-introduction";
+import "../legal-reply.css";
 import "../../../[...slug]/content.css";
 
 const boardKey = (route) => route === "insurance" ? "consult" : route;
@@ -33,7 +34,7 @@ export default async function MemberBoard({ params, searchParams }) {
           {board === "consult" && <LegalIntroduction />}
           {member && <BoardPublicNote code={query.note} />}
           {member && <BoardWriteButton board={board} />}
-          <BoardList path={path} rows={rows} q={q} type={query.type} page={Math.max(1, parseInt(query.p, 10) || 1)} />
+          <BoardList path={path} rows={rows} q={q} type={query.type} titleOnly={board === "consult"} page={Math.max(1, parseInt(query.p, 10) || 1)} />
           {member && <div className="contentActions"><Link href="/member/consult">내 비공개 문의</Link></div>}
         </>}
       </div>
