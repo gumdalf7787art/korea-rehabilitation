@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 
 const groups = [
   { label: "행사 일정", start: "start", end: "end", names: ["행사 시작", "행사 종료"] },
-  { label: "사전등록 기간", start: "open", end: "close", names: ["사전등록 시작", "사전등록 마감"] },
+  { label: "사전등록 기간 (선택)", start: "open", end: "close", names: ["사전등록 시작", "사전등록 마감"], optional: true },
 ];
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 const daysByKey = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
@@ -89,7 +89,7 @@ export default function ConferenceSchedule({ values, onChange }) {
 
   return (
     <div className="conferenceSchedule">
-      {groups.map(({ label, start, end, names }) => (
+      {groups.map(({ label, start, end, names, optional }) => (
         <fieldset className="conferenceScheduleGroup" key={label}>
           <legend>{label}</legend>
           <div className="pair">
@@ -109,6 +109,8 @@ export default function ConferenceSchedule({ values, onChange }) {
                     </span>
                     {value && <Check size={17} className="conferenceDateCheck" aria-hidden="true" />}
                   </button>
+                  {optional && value && <button type="button" className="secondary conferenceDateClear"
+                    aria-label={names[index] + " 지우기"} onClick={() => onChange(name, "")}>지우기</button>}
                 </div>
               );
             })}

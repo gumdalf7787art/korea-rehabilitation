@@ -9,6 +9,7 @@ import {
   allowedAttempt,
   checkPassword,
   createSession,
+  currentMember,
   digest,
   fields,
   hashPassword,
@@ -231,23 +232,34 @@ export async function logout() {
   jar.delete(sessionCookie);
   redirect("/");
 }
+function conferenceDest(form, eventId) {
+  return (fields(form, "return_to") === "education" ? "/education/event/" : "/member/events/") + encodeURIComponent(eventId);
+}
+function conferenceNote(path, note) {
+  redirect(path + "?note=" + encodeURIComponent(note) + "#registration");
+}
+
 export async function enroll(form) {
   const eventId = fields(form, "event");
-  const path = "/member/events/" + encodeURIComponent(eventId);
-  const m = await requireMember(path),
+  const path = conferenceDest(form, eventId);
+  const m = await currentMember(),
     { DB } = await portalEnv(),
     now = timestamp();
   const event = await DB.prepare("SELECT updated_at,fee,registration_settings FROM events WHERE id=? AND published=1 AND is_test=0")
     .bind(eventId).first();
-  if (!event) withNote(path, "unavailable");
+  if (!event) conferenceNote(path, "unavailable");
   const settings = readConferenceSettings(event.registration_settings);
+  const guestRequest = fields(form, "guest_request");
+  if (!m && (!settings?.allowGuests || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(guestRequest))) {
+    conferenceNote(path, "unavailable");
+  }
   let details = null;
   let category = null;
   if (settings) {
-    if (fields(form, "event_version") !== event.updated_at) withNote(path, "eventChanged");
+    if (fields(form, "event_version") !== event.updated_at) conferenceNote(path, "eventChanged");
     const selection = fields(form, "registration_category");
     category = /^\d{1,2}$/.test(selection) ? settings.categories[Number(selection)] : null;
-    if (!category) withNote(path, "eventApplication");
+    if (!category) conferenceNote(path, "eventApplication");
     details = {};
     for (const { key, max } of conferenceFields) {
       const mode = settings.fields[key];
@@ -257,21 +269,26 @@ export async function enroll(form) {
           (value && key === "email" && !isSignupEmail(value)) ||
           (value && key === "license" && !/^\d+$/.test(value)) ||
           (value && key === "phone" && !/^\+?\d{9,15}$/.test(value.replace(/[ ()-]/g, "")))) {
-        withNote(path, "eventApplication");
+        conferenceNote(path, "eventApplication");
       }
       if (value) details[key] = value;
     }
+  }
+  if (!m) {
+    const ip = (await headers()).get("cf-connecting-ip") || "local";
+    if (!(await allowedAttempt(DB, "guest-conference", ip, 30))) conferenceNote(path, "rate");
   }
   const result = await DB.prepare(
     `INSERT INTO registrations(id,event_id,member_id,status,fee,created_at,applicant_details,registration_category)
     SELECT ?,e.id,?,CASE WHEN (SELECT COUNT(*) FROM registrations WHERE event_id=e.id AND status='registered') < e.capacity THEN 'registered' ELSE 'waiting' END,?,?,?,?
     FROM events e WHERE e.id=? AND e.updated_at=? AND e.published=1 AND e.is_test=0 AND (e.opens_at<=? OR (?=1 AND e.priority_opens_at<=?)) AND e.closes_at>? AND (e.members_only=0 OR ?=1)
     ON CONFLICT(event_id,member_id) DO UPDATE SET status=excluded.status,fee=excluded.fee,created_at=excluded.created_at,applicant_details=excluded.applicant_details,
-    registration_category=excluded.registration_category,paid_at=NULL,attended_at=NULL WHERE registrations.status='cancelled'`,
+    registration_category=excluded.registration_category,paid_at=NULL,attended_at=NULL WHERE registrations.status='cancelled'
+    ON CONFLICT(id) DO NOTHING`,
   )
     .bind(
-      id(),
-      m.id,
+      m ? id() : guestRequest,
+      m?.id ?? null,
       category?.fee ?? event.fee,
       now,
       details && JSON.stringify(details),
@@ -285,12 +302,15 @@ export async function enroll(form) {
       Number(qualified(m)),
     )
     .run();
-  withNote(path, result.meta.changes ? "registered" : "unavailable");
+  const guestSaved = !m && !result.meta.changes && await DB.prepare(
+    "SELECT 1 FROM registrations WHERE id=? AND event_id=? AND member_id IS NULL",
+  ).bind(guestRequest, eventId).first();
+  conferenceNote(path, result.meta.changes || guestSaved ? "registered" : "unavailable");
 }
 export async function cancelRegistration(form) {
   const eventId = fields(form, "event"),
-    path = "/member/events/" + encodeURIComponent(eventId);
-  const m = await requireMember(path),
+    path = conferenceDest(form, eventId);
+  const m = await requireMember("/member/events/" + encodeURIComponent(eventId)),
     { DB } = await portalEnv(),
     now = timestamp();
   const [change] = await DB.batch([
@@ -303,7 +323,7 @@ export async function cancelRegistration(form) {
     )`,
     ).bind(eventId, now),
   ]);
-  withNote(path, change.meta.changes ? "cancelled" : "unavailable");
+  conferenceNote(path, change.meta.changes ? "cancelled" : "unavailable");
 }
 export async function consult(form) {
   const board = fields(form, "board");

@@ -43,6 +43,7 @@
 .conferenceDateTrigger strong { font-size: 14px; font-weight: 650; }
 .conferenceDateTrigger svg { flex: none; }
 .conferenceDateCheck { margin-inline-start: auto; }
+.portal .conferenceEditor .conferenceDateClear { min-height: 28px; margin-top: 4px; padding: 2px 8px; font-size: 13px; }
 .conferenceDateDialog {
   box-sizing: border-box; width: min(396px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
   padding: clamp(12px, 4vw, 20px); border: 1px solid #cfdbec; border-radius: 16px; background: white; color: #173257;

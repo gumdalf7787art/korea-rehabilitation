@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import WritingEditor from "@gumdalf7787art/website-writing-module/editor";
 import { noticeTextBlock } from "@gumdalf7787art/website-writing-module/content";
 import "@gumdalf7787art/website-writing-module/editor.css";
-import { conferenceCategoryLimit, conferenceFields, conferenceMediaBase, defaultConferenceFields, readConferenceSettings } from "../../lib/conference-registration";
+import { conferenceCategoryLimit, conferenceFields, conferenceMediaBase, defaultConferenceCategories, defaultConferenceFields, readConferenceSettings } from "../../lib/conference-registration";
 import { Field } from "../member/ui";
 import { managementUrl } from "./management-url";
 import ConferenceSchedule from "./conference-schedule";
@@ -30,9 +30,11 @@ async function uploadImage(file) {
 export default function EventForm({ event = {} }) {
   const settings = readConferenceSettings(event.registration_settings);
   const [info, setInfo] = useState(() => ({
-    title: event.title || "", location: event.location || "", capacity: event.capacity ?? "",
-    start: local(event.starts_at), end: local(event.ends_at), open: local(event.opens_at), close: local(event.closes_at),
-    sms_template: event.sms_template || "", publish: Boolean(event.published),
+    title: event.title || "",
+    start: local(event.starts_at), end: local(event.ends_at),
+    open: settings?.registrationPeriod?.start === false ? "" : local(event.opens_at),
+    close: settings?.registrationPeriod?.end === false ? "" : local(event.closes_at),
+    sms_template: event.sms_template || "",
   }));
   const [kind, setKind] = useState(settings?.kind || (!event.id || event.fee ? "paid" : "free"));
   const [blocks, setBlocks] = useState(() => event.content_blocks
@@ -46,19 +48,16 @@ export default function EventForm({ event = {} }) {
   const [fields, setFields] = useState(settings?.fields || defaultConferenceFields);
   const [rows, setRows] = useState(() => (settings?.categories?.length
     ? settings.categories
-    : [{ label: "일반", fee: event.fee || 0 }]).map((row, index) => ({ ...row, key: index })));
+    : event.id ? [{ label: "일반", fee: event.fee || 0 }] : defaultConferenceCategories)
+    .map((row, index) => ({ ...row, key: index })));
   const nextKey = useRef(rows.length);
   const paid = kind === "paid";
 
   function input(name) {
-    const checked = typeof info[name] === "boolean";
     return {
       name,
-      ...(checked ? { checked: info[name] } : { value: info[name] }),
-      onChange: (event) => {
-        const next = checked ? event.target.checked : event.target.value;
-        setInfo((previous) => ({ ...previous, [name]: next }));
-      },
+      value: info[name],
+      onChange: (event) => setInfo((previous) => ({ ...previous, [name]: event.target.value })),
     };
   }
 
@@ -109,10 +108,6 @@ export default function EventForm({ event = {} }) {
       <section className="conferenceEditorSection">
         <h3>학술대회 기본 정보</h3>
         <Field title="학술대회명" {...input("title")} required maxLength={180} />
-        <div className="pair">
-          <Field title="장소" {...input("location")} required maxLength={180} />
-          <Field title="정원" {...input("capacity")} type="number" required min={1} max={100000} />
-        </div>
         <fieldset className="conferenceEditorKind">
           <legend>종류</legend>
           <label><input type="radio" name="event_kind" value="paid" checked={paid} onChange={() => setKind("paid")} /> 유료</label>
@@ -121,7 +116,7 @@ export default function EventForm({ event = {} }) {
       </section>
       <section className="conferenceEditorSection">
         <h3>일정과 사전등록</h3>
-        <p className="muted">한국 시간 기준입니다. 하루 일정은 시작과 종료에 같은 날짜를 선택하세요.</p>
+        <p className="muted">한국 시간 기준입니다. 사전등록 기간을 비우면 공개 즉시 접수하고 행사 종료 시 마감합니다.</p>
         <ConferenceSchedule values={info} onChange={(name, value) => setInfo((previous) => ({ ...previous, [name]: value }))} />
       </section>
       <section className="conferenceEditorSection">
@@ -171,7 +166,6 @@ export default function EventForm({ event = {} }) {
         </Field>
         <p className="muted">문자 문구를 행사에 저장합니다. 문자 발송 서비스 연결 후 사용할 수 있습니다.</p>
       </section>
-      <label><input {...input("publish")} type="checkbox" /> 학술대회 목록에 공개</label>
       {error && <p className="notice" role="alert">{error}</p>}
       <div className="actions">
         <Link href={managementUrl("events")}>목록으로</Link>

@@ -1,6 +1,7 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import BoardList from "../board-list";
 import ConferenceContent from "../conference-content";
+import ConferenceApplication from "../conference-application";
 import ConferenceCards from "../conference-cards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -614,6 +615,9 @@ export default async function ContentPage({ params, searchParams }) {
               />
             )}
             {!isBoardPost && <ActionLinks links={links} />}
+            {model.registrationEvent && <div className="portal conferenceRegistration">
+              <ConferenceApplication event={model.registrationEvent} note={query.note} publicPage />
+            </div>}
             {model.path === "/news/gallery" && <Gallery q={q} page={page} />}
           </div>
         )}

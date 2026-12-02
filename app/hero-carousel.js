@@ -62,7 +62,7 @@ export default function HomeHero({ event, isOpen }) {
       lines: ["학술활동을 통해", "최신 의료지견을 나눔"],
       copy: "학술대회와 워크숍에서 최신 연구를 살피고, 진료실에서 쌓은 경험을 동료와 나눕니다.",
       href: event
-        ? (isOpen ? "/member/events/" : "/education/event/") + event.id
+        ? "/education/event/" + event.id + (isOpen ? "#registration" : "")
         : "/education",
       button: event ? (isOpen ? "다가오는 행사 등록" : "행사 안내") : "학술·교육 둘러보기",
     },

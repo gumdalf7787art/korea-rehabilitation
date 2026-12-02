@@ -113,10 +113,10 @@ function ApplicantDetails({ details }) {
 async function Events({ db, off, query }) {
   const regs = await db
     .prepare(
-      `SELECT r.*,coalesce(json_extract(r.applicant_details,'$.name'),m.name) AS name,
+      `SELECT r.*,coalesce(json_extract(r.applicant_details,'$.name'),m.name,'비회원') AS name,
        CASE WHEN r.applicant_details IS NULL THEN m.email ELSE coalesce(json_extract(r.applicant_details,'$.email'),'') END AS email,
-       e.title,e.starts_at FROM registrations r JOIN members m ON m.id=r.member_id JOIN events e ON e.id=r.event_id
-       WHERE instr(lower(e.title||' '||coalesce(json_extract(r.applicant_details,'$.name'),m.name)||' '||
+       e.title,e.starts_at FROM registrations r LEFT JOIN members m ON m.id=r.member_id JOIN events e ON e.id=r.event_id
+       WHERE instr(lower(e.title||' '||coalesce(json_extract(r.applicant_details,'$.name'),m.name,'비회원')||' '||
        CASE WHEN r.applicant_details IS NULL THEN m.email ELSE coalesce(json_extract(r.applicant_details,'$.email'),'') END),lower(?))>0
        ORDER BY r.created_at DESC LIMIT ? OFFSET ?`,
     )
@@ -138,7 +138,7 @@ async function Events({ db, off, query }) {
         <ul className="rows">
           {events.results.map((e) => (
             <li key={e.id}>
-              <Link href={"/member/events/" + e.id}>{e.title}</Link> ·{" "}
+              {e.published ? <Link href={"/education/event/" + e.id}>{e.title}</Link> : <strong>{e.title}</strong>} ·{" "}
               {dateKR(e.starts_at)} · {e.published ? "공개" : "비공개"} ·{" "}
               <Link href={managementUrl("events", { event: e.id })}>수정·복제</Link>
             </li>
