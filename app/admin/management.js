@@ -168,6 +168,7 @@ async function Events({ db, off, query }) {
                 {r.applicant_details && <details>
                   <summary>신청서 정보</summary>
                   <ApplicantDetails details={JSON.parse(r.applicant_details)} />
+                  {!r.member_id && <p>비회원 등록 확인 코드 <code>{r.id}</code></p>}
                 </details>}
                 {r.status === "registered" && (
                   <form action={confirmRegistration} className="actions">

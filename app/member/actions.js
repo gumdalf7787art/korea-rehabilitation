@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSignupEmail, isSignupPassword, isSignupUsername, signupConsentVersion, signupProfessions, signupSpecialties } from "../../lib/member-consent";
 import { conferenceFields, readConferenceSettings } from "../../lib/conference-registration";
+import { guestCodePattern, guestRegistration, rememberGuestRegistration } from "../../lib/conference-confirmation";
 import {
   allowedAttempt,
   checkPassword,
@@ -239,6 +240,23 @@ function conferenceNote(path, note) {
   redirect(path + "?note=" + encodeURIComponent(note) + "#registration");
 }
 
+async function rememberConferenceGuest(eventId, code) {
+  const requestHeaders = await headers();
+  await rememberGuestRegistration(eventId, code, requestHeaders.get("origin")?.startsWith("https://") ?? true);
+}
+
+export async function confirmGuestConference(form) {
+  const eventId = fields(form, "event");
+  const path = conferenceDest(form, eventId);
+  const code = fields(form, "confirmation_code").toLowerCase();
+  const { DB } = await portalEnv();
+  const ip = (await headers()).get("cf-connecting-ip") || "local";
+  if (!(await allowedAttempt(DB, "guest-conference-lookup", ip, 15))) conferenceNote(path, "rate");
+  if (!guestCodePattern.test(code) || !(await guestRegistration(DB, eventId, code))) conferenceNote(path, "guestNotFound");
+  await rememberConferenceGuest(eventId, code);
+  conferenceNote(path, "guestFound");
+}
+
 export async function enroll(form) {
   const eventId = fields(form, "event");
   const path = conferenceDest(form, eventId);
@@ -250,7 +268,7 @@ export async function enroll(form) {
   if (!event) conferenceNote(path, "unavailable");
   const settings = readConferenceSettings(event.registration_settings);
   const guestRequest = fields(form, "guest_request");
-  if (!m && (!settings?.allowGuests || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(guestRequest))) {
+  if (!m && (!settings?.allowGuests || !guestCodePattern.test(guestRequest))) {
     conferenceNote(path, "unavailable");
   }
   let details = null;
@@ -302,9 +320,8 @@ export async function enroll(form) {
       Number(qualified(m)),
     )
     .run();
-  const guestSaved = !m && !result.meta.changes && await DB.prepare(
-    "SELECT 1 FROM registrations WHERE id=? AND event_id=? AND member_id IS NULL",
-  ).bind(guestRequest, eventId).first();
+  const guestSaved = !m && (result.meta.changes || await guestRegistration(DB, eventId, guestRequest));
+  if (guestSaved) await rememberConferenceGuest(eventId, guestRequest);
   conferenceNote(path, result.meta.changes || guestSaved ? "registered" : "unavailable");
 }
 export async function cancelRegistration(form) {

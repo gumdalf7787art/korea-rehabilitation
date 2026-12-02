@@ -42,3 +42,29 @@
   overflow-wrap: anywhere;
 }
 .portal .conferencePayment h3, .conferencePayment p { margin: 0; }
+.conferenceResultHeading { color: var(--brand-deep); }
+.portal .conferenceResultFacts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0; }
+.conferenceResultFacts div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 8px; align-items: start; }
+.conferenceResultFacts dt { color: var(--muted); }
+.conferenceResultFacts dd { margin: 0; overflow-wrap: anywhere; }
+.portal.conferenceResultDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.conferenceResultDialog::backdrop { background: color-mix(in srgb, var(--brand-deep) 52%, transparent); }
+.conferenceCode { display: grid; gap: 6px; margin: 12px 0; }
+.conferenceCode code { overflow-wrap: anywhere; }
+.conferenceCode button { justify-self: start; }
+.conferenceCode span:empty { display: none; }
+.conferenceGuestLookup { margin-top: 20px; }
+.conferenceGuestLookup form { margin-top: 10px; max-width: 480px; }
