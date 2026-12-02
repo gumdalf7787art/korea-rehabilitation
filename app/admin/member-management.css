@@ -1,0 +1,43 @@
+.memberAdminSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.portal .memberAdminSummary a {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 36px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--brand-deep);
+  text-decoration: none;
+}
+.memberAdminSummary a span { display: flex; align-items: center; gap: 8px; }
+.memberAdminSummary a span svg { flex: none; }
+.memberAdminSummary a > svg { position: absolute; right: 12px; top: 50%; translate: 0 -50%; }
+.memberAdminSummary a strong { font-size: clamp(21px, 3vw, 30px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.portal .memberAdminSummary a:hover { background: var(--brand-tint); }
+.portal .memberAdminSummary a[aria-current="page"] { border-color: var(--brand-deep); color: white; background: var(--brand-deep); }
+.memberAdminControls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 16px; }
+.memberAdminControl { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 7px; min-width: 0; }
+.memberAdminRosterHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 12px; }
+.memberAdminRosterHeader h2 { margin: 0; }
+.portal .memberAdminDownload { gap: 7px; }
+.memberAdminTableScroll { overflow-x: auto; }
+.memberAdminTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.memberAdminTable :is(th,td) { padding: 10px 12px; border: 1px solid var(--line); white-space: nowrap; text-align: start; vertical-align: top; }
+.memberAdminTable thead th { background: var(--brand-tint); color: var(--brand-deep); }
+.memberAdminTable th[scope="row"] { font-weight: 750; }
+.memberDuesDetails form { min-width: 200px; padding-block: 8px; }
+@media (max-width: 760px) {
+  .memberAdminControls { grid-template-columns: 1fr; }
+}
+@media (max-width: 450px) {
+  .memberAdminSummary { gap: 7px; }
+  .portal .memberAdminSummary a { padding: 10px 24px 10px 10px; font-size: 13px; }
+  .memberAdminSummary a > svg { right: 4px; }
+  .memberAdminSummary a span svg { display: none; }
+}

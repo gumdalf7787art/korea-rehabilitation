@@ -9,6 +9,7 @@ import {
   timestamp,
   withNote,
 } from "../../lib/portal";
+import { memberReportYear } from "../../lib/member-management";
 import { conferenceTrendFilters, managementUrl } from "./management-url";
 const back = managementUrl;
 const finish = (tab, ok) => withNote(back(tab), ok ? "saved" : "unavailable");
@@ -18,6 +19,13 @@ export async function confirmMemberDues(form) {
     member = fields(form, "member"),
     year = Number(fields(form, "year")),
     amount = Number(fields(form, "amount"));
+  const list = fields(form, "list");
+  const page = Math.min(100000, Math.max(1, parseInt(fields(form, "p"), 10) || 1));
+  const query = fields(form, "q").slice(0, 120);
+  const destination = back("members", ["all", "paid"].includes(list) ? {
+    list, year: memberReportYear(fields(form, "reportYear")),
+    ...(query && { q: query }), ...(page > 1 && { p: page }),
+  } : {});
   if (
     !member ||
     !Number.isInteger(year) ||
@@ -27,7 +35,7 @@ export async function confirmMemberDues(form) {
     amount <= 0 ||
     amount > 99999999
   )
-    withNote(back("members"), "invalid");
+    withNote(destination, "invalid");
   const now = timestamp();
   const [payment] = await DB.batch([
     DB.prepare(
@@ -39,7 +47,7 @@ export async function confirmMemberDues(form) {
       "UPDATE members SET approved_at=COALESCE(approved_at,?) WHERE id=? AND withdrawn_at IS NULL AND (membership_type IS NULL OR membership_type='regular') AND EXISTS(SELECT 1 FROM dues WHERE member_id=? AND year=? AND is_test=0)",
     ).bind(now, member, member, year),
   ]);
-  finish("members", payment.meta.changes);
+  withNote(destination, payment.meta.changes ? "saved" : "unavailable");
 }
 export async function confirmRegistration(form) {
   await requireStaff();

@@ -12,13 +12,12 @@ export const primaryManagement = {
 };
 import {
   dateKR,
-  koreaYear,
   portalEnv,
   requireStaff,
 } from "../../lib/portal";
 import { Empty, Field, Note } from "../member/ui";
-import { confirmMemberDues, respond, toggleFile, upload } from "./actions";
-import { memberProfessionLabel } from "../../lib/member-consent";
+import { respond, toggleFile, upload } from "./actions";
+import MemberManagement from "./member-management";
 import ConferenceManagement from "./conference-management";
 const per = 30;
 function Pager({ page, more, tab, query, board, kind }) {
@@ -30,74 +29,6 @@ function Pager({ page, more, tab, query, board, kind }) {
       <span>{page}페이지</span>
       {more && <Link href={url(page + 1)}>다음</Link>}
     </nav>
-  );
-}
-async function Members({ db, off, query }) {
-  const list = await db
-    .prepare(
-      "SELECT id,name,email,username,organization,nickname,membership_type,profession,specialty,CASE WHEN license_number NOT LIKE 'unlicensed:%' THEN license_number END AS license_number FROM members WHERE withdrawn_at IS NULL AND instr(lower(name||' '||email||' '||organization||' '||coalesce(username,'')),lower(?))>0 ORDER BY created_at DESC LIMIT ? OFFSET ?",
-    )
-    .bind(query, per + 1, off)
-    .all();
-  return (
-    <>
-      <section className="box">
-        <h2>가입 회원·연회비 확인</h2>
-        <form action="/member"><input type="hidden" name="view" value="manage" />
-          <input type="hidden" name="tab" value="members" />
-          <Field title="회원 이름·아이디·소속·이메일" name="q" defaultValue={query} />
-          <button>회원 검색</button>
-        </form>
-        <p className="muted">
-          회원 정보와 입금 내역을 대조해 연회비를 기록하세요. 같은 연도의 납부 기록은 한 번만 생성됩니다.
-        </p>
-        {list.results.length ? (
-          <ul className="rows">
-            {list.results.slice(0, per).map((m) => (
-              <li key={m.id}>
-                <details>
-                  <summary>
-                    {[m.name, m.organization, memberProfessionLabel(m), m.specialty].filter(Boolean).join(" · ")}
-                  </summary>
-                  <p>
-                    {[m.username && "아이디 " + m.username, m.email, m.nickname && "닉네임 " + m.nickname, m.license_number && "면허 " + m.license_number].filter(Boolean).join(" · ")}
-                  </p>
-                  <form action={confirmMemberDues} className="stack">
-                    <input type="hidden" name="member" value={m.id} />
-                    <Field
-                      title="납부 연도"
-                      name="year"
-                      type="number"
-                      required
-                      defaultValue={koreaYear()}
-                      min={2000}
-                      max={koreaYear() + 1}
-                    />
-                    <Field
-                      title="확인한 실납부 금액 (원)"
-                      name="amount"
-                      type="number"
-                      min={1}
-                      max={99999999}
-                      required
-                    />
-                    <button>연회비 납부 확인</button>
-                  </form>
-                </details>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Empty>표시할 회원이 없습니다.</Empty>
-        )}
-      </section>
-      <Pager
-        page={off / per + 1}
-        more={list.results.length > per}
-        tab="members"
-        query={query}
-      />
-    </>
   );
 }
 async function Consultations({ db, off, board }) {
@@ -283,13 +214,14 @@ export default async function Management({ query: q, tab }) {
   const off = (Math.min(100000, Math.max(1, parseInt(q.p, 10) || 1)) - 1) * per;
   const { DB: db } = await portalEnv();
   const board = ["qa", "insurance"].includes(q.board) ? q.board : "";
-  const Component = { members: Members, consult: Consultations, files: Files }[tab];
+  const Component = { consult: Consultations, files: Files }[tab];
   return (
     <div className="memberManagement">
       {tab !== "boards" && <Note code={q.note} />}
       {tab === "banners" ? <Banners db={db} query={q} />
         : tab === "events" && typeof q.event === "string" ? <EditEvent id={q.event} />
         : tab === "events" ? <ConferenceManagement db={db} query={q} off={off} search={query} />
+        : tab === "members" ? <MemberManagement db={db} params={q} off={off} />
         : tab === "boards" ? <BoardManagement db={db} query={q} />
         : tab === "clinics" ? <ClinicAdmin />
         : <Component db={db} off={off} query={query} board={board} kind={q.kind === "lecture" ? "lecture" : ""} />}
