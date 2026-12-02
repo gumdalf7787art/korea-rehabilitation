@@ -2,6 +2,8 @@
 
 Next.js App Router와 OpenNext를 사용해 Cloudflare Workers에서 실행합니다. D1에 회원·연회비·행사·상담·게시물·자료 메타데이터를 저장하고, 자료 원본은 비공개 R2 버킷에서 제공합니다. 공식 이미지와 무료 Noto Sans KR 글꼴은 프로젝트가 직접 제공합니다.
 
+디자인 기준, 기능별 동작, 공용 글쓰기 에디터와 학술동영상 제작 절차는 [작업 기준 및 인수인계](docs/project-handoff.md)를 참고하세요.
+
 ## 로컬 실행
 
 Node 24.22.3 이상에서 아래 명령을 실행합니다. Windows의 Node 24.12에서는 OpenNext의 디렉터리 복사가 중단되는 현상을 확인했습니다.
