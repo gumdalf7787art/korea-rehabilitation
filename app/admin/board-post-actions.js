@@ -64,7 +64,9 @@ export async function changeBoardPost(board, postId, version, _previous, form, p
   if (!await manageBoardPost(DB, board, postId, version, operation)) {
     return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
   }
-  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
+  const note = operation === "delete" ? "board-deleted"
+    : publicPage ? (operation === "publish" ? "board-published" : "board-hidden") : "saved";
+  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note }));
 }
 
 export async function savePublicBoardPost(board, postId, version, previous, form) {

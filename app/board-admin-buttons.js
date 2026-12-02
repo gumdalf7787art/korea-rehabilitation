@@ -17,10 +17,11 @@ function PostOperation({ action, children, confirmDelete = false }) {
   </form>;
 }
 
-export default function BoardAdminButtons({ title, edit, hide, remove }) {
+export default function BoardAdminButtons({ title, edit, hidden, visibility, remove }) {
   return <div className="boardTools" role="group" aria-label={title + " 관리"}>
+    {hidden && <span className="boardToolsPrivate">비공개</span>}
     <Link href={edit}>수정</Link>
-    <PostOperation action={hide}>비공개</PostOperation>
+    <PostOperation action={visibility}>{hidden ? "다시 공개" : "비공개"}</PostOperation>
     <PostOperation action={remove} confirmDelete>삭제</PostOperation>
   </div>;
 }

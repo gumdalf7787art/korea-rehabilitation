@@ -109,7 +109,9 @@ async function changeImported(board, path, publicPage, _previous, form) {
     ).bind(key, Number(operation === "delete")));
   if (operation === "delete") statements.push(DB.prepare("DELETE FROM imported_board_edits WHERE path=?").bind(match.path));
   await DB.batch(statements);
-  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
+  const note = operation === "delete" ? "board-deleted"
+    : publicPage ? (operation === "publish" ? "board-published" : "board-hidden") : "saved";
+  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note }));
 }
 
 export async function changePublicImportedPost(board, path, operation, previous, form) {

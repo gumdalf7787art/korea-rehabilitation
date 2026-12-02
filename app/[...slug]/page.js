@@ -27,7 +27,7 @@ import {
   listEvents,
   listPublicFiles,
 } from "../../lib/content-store";
-import { getGalleryPost, hiddenBoardPaths, publicGallery } from "../../lib/site-management";
+import { boardPathVisibility, getGalleryPost, hiddenBoardPaths, publicGallery, visibleImportedBoardPost } from "../../lib/site-management";
 
 import { siteUrl, siteName } from "../../lib/site";
 import "./content.css";
@@ -42,16 +42,19 @@ const index = new Map(
   [...publicPages, searchPage].map((page) => [page.path, page]),
 );
 
-async function resolvePage(slug) {
+async function resolvePage(slug, includePrivate = false) {
   const path = "/" + slug.join("/");
-  if (slug.length === 3 && (await hiddenBoardPaths()).has(path)) return null;
+  const status = slug.length === 3 ? (await boardPathVisibility()).get(path) : undefined;
+  if (status === "deleted" || (status === "private" && !includePrivate)) return null;
   if (index.has(path)) {
     const original = index.get(path);
-    return slug.length === 3 ? applyImportedBoardEdit(original, await importedBoardEdits()) : original;
+    if (slug.length !== 3) return original;
+    const edited = applyImportedBoardEdit(original, await importedBoardEdits());
+    return status === "private" ? { ...edited, boardHidden: true } : edited;
   }
-  if (slug.length === 3 && path.startsWith("/news/gallery/")) return getGalleryPost(slug[2]);
-  if (slug.length === 3 && path.startsWith("/education/library/")) return getResourceBoardPost("lecture", slug[2]);
-  if (slug.length === 3 && path.startsWith("/member/documents/")) return getResourceBoardPost("files", slug[2]);
+  if (slug.length === 3 && path.startsWith("/news/gallery/")) return getGalleryPost(slug[2], includePrivate);
+  if (slug.length === 3 && path.startsWith("/education/library/")) return getResourceBoardPost("lecture", slug[2], includePrivate);
+  if (slug.length === 3 && path.startsWith("/member/documents/")) return getResourceBoardPost("files", slug[2], includePrivate);
   if (slug.length === 3 && slug[0] === "education" && slug[1] === "event")
     return getPublicEvent(slug[2]);
   if (
@@ -59,8 +62,9 @@ async function resolvePage(slug) {
     ["news", "insurance"].includes(slug[0]) &&
     slug[1] === "post"
   )
-    return getArticle(slug[0], slug[2]);
-  return findLegacyPost(path);
+    return getArticle(slug[0], slug[2], includePrivate);
+  const legacy = await findLegacyPost(path);
+  return legacy && status === "private" ? { ...legacy, boardHidden: true } : legacy;
 }
 export async function generateMetadata({ params, searchParams }) {
   const page = await resolvePage((await params).slug);
@@ -333,6 +337,7 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
   } else if (view === "events") {
     return <ConferenceCards published={await listEvents()} />;
   } else if (["insurance", "notices", "policy"].includes(view)) {
+    const includePrivate = Boolean(staffBoard);
     const section = view === "insurance" ? "insurance" : "news";
     const archive = articles.filter((r) =>
       view === "insurance"
@@ -340,14 +345,17 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
         : r.path.startsWith("/news/" + view + "/"),
     );
     const [newArticles, files] = await Promise.all([
-      view === "policy" ? [] : listArticles(section, q),
-      view === "insurance" ? listPublicFiles("insurance", q) : [],
+      view === "policy" ? [] : listArticles(section, q, includePrivate),
+      view === "insurance" ? listPublicFiles("insurance", q, includePrivate) : [],
     ]);
-    const [hidden, edits] = await Promise.all([hiddenBoardPaths(), importedBoardEdits()]);
-    const staticPosts = archive.filter(({ path }) => !hidden.has(path)).map((post) => applyImportedBoardEdit(post, edits));
+    const [visibility, edits] = await Promise.all([boardPathVisibility(), importedBoardEdits()]);
+    const staticPosts = archive.map((post) => visibleImportedBoardPost(post, visibility, includePrivate))
+      .filter(Boolean).map((post) => applyImportedBoardEdit(post, edits));
     rows = [...newArticles, ...files, ...filter(staticPosts, q)].sort(byDate);
   } else if (view === "lecture" || view === "form") {
-    const [files, posts] = await Promise.all([listPublicFiles(view, q), view === "lecture" ? listResourceBoardPosts("lecture", q) : []]);
+    const includePrivate = Boolean(staffBoard);
+    const [files, posts] = await Promise.all([listPublicFiles(view, q, includePrivate),
+      view === "lecture" ? listResourceBoardPosts("lecture", q, includePrivate) : []]);
     rows = [...files, ...posts].sort(byDate);
     if (!q)
       empty =
@@ -357,7 +365,7 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
   } else {
     return null;
   }
-  const imported = await listLegacyBoard(view);
+  const imported = await listLegacyBoard(view, Boolean(staffBoard));
   if (imported.length) {
     const importedSources = new Set(imported.map(post => post.source));
     rows = [...rows.filter(row => !importedSources.has(row.source)), ...filter(imported, q)].sort(byDate);
@@ -377,7 +385,7 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
   );
 }
 async function Gallery({ q, page, staff }) {
-  const posts = filter(await publicGallery(), q);
+  const posts = filter(await publicGallery(Boolean(staff)), q);
   const perPage = 12;
   const lastPage = Math.max(1, Math.ceil(posts.length / perPage));
   const current = Math.min(page, lastPage);
@@ -565,10 +573,10 @@ function BoardPostTitle({ model, board }) {
 
 export default async function ContentPage({ params, searchParams }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const model = await resolvePage(slug);
+  const managedBoard = publicBoardForPath("/" + slug.join("/"));
+  const staff = Boolean(managedBoard && (await currentMember())?.role === "staff");
+  const model = await resolvePage(slug, staff);
   if (!model) notFound();
-  const managedBoard = publicBoardForPath(model.path);
-  const staff = managedBoard && (await currentMember())?.role === "staff";
   const staffBoard = staff && model.path === publicBoardPaths[managedBoard] ? managedBoard : null;
   const composing = staffBoard && isPublicBoardEditing(query);
   const section = sections.find((s) => s.slug === slug[0]);

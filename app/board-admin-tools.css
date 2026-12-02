@@ -13,6 +13,7 @@
 .boardTools .boardToolsDelete { color: #a92535; border-color: #e8bcc4; }
 .boardTools .boardToolsDelete:hover { background: #fff1f3; }
 .boardTools [role="alert"] { margin: 4px 0; color: #a92535; }
+.boardToolsPrivate { padding: 4px 8px; border-radius: 5px; color: #71491c; background: #f9ead3; font-size: 12px; font-weight: 700; }
 .boardToolsEditor { margin-bottom: 28px; }
 .contentGallery .boardTools { margin: 8px 0 12px; }
 .boardPost .contentBody > .boardTools { justify-content: flex-end; margin-bottom: 22px; }

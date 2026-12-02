@@ -4,7 +4,7 @@ async function serve(request, { params }, headOnly) {
   const { id } = await params,
     { DB, FILES } = await portalEnv();
   const file = await DB.prepare(
-    "SELECT object_key,access,name,mime FROM files WHERE id=? AND hidden=0",
+    "SELECT object_key,access,name,mime,hidden FROM files WHERE id=?",
   )
     .bind(id)
     .first();
@@ -13,8 +13,11 @@ async function serve(request, { params }, headOnly) {
       status: code,
       headers: { "Cache-Control": "private, no-store", ...extra },
     });
-  if (!file || (file.access !== "public" && !qualified(await currentMember())))
-    return error(404);
+  if (!file) return error(404);
+  if (file.hidden || file.access !== "public") {
+    const member = await currentMember();
+    if (file.hidden ? member?.role !== "staff" : !qualified(member)) return error(404);
+  }
   const meta = await FILES.head(file.object_key);
   if (!meta) return error(404);
   const headers = new Headers({

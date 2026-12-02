@@ -13,7 +13,7 @@ import "./board-admin-tools.css";
 import "./member/portal.css";
 
 const importedGallery = new Set(galleryPosts.map(({ path }) => path));
-const directNotes = ["saved", "board-deleted", "board-hidden"];
+const directNotes = ["saved", "board-deleted", "board-hidden", "board-published"];
 
 export function BoardWriteButton({ board }) {
   return <div className="boardTools boardToolsTop">
@@ -41,23 +41,24 @@ export async function PublicBoardEditor({ board, query }) {
 }
 
 export function PublicBoardPostTools({ post, fileBoard = "files" }) {
-  const { path, title, boardVersion } = post;
+  const { path, title, boardVersion, boardHidden = false } = post;
   const id = path.split("/").at(-1);
+  const operation = boardHidden ? "publish" : "hide";
   if (path.startsWith("/member/reading/")) {
-    return <BoardAdminButtons title={title} edit={path + "?edit=1"}
-      hide={changePublicFile.bind(null, fileBoard, id, "hide")}
+    return <BoardAdminButtons title={title} hidden={boardHidden} edit={path + "?edit=1"}
+      visibility={changePublicFile.bind(null, fileBoard, id, operation)}
       remove={changePublicFile.bind(null, fileBoard, id, "delete")} />;
   }
   const board = publicBoardForPath(path);
   if (!board) return null;
-  if (boardVersion) return <BoardAdminButtons title={title}
+  if (boardVersion) return <BoardAdminButtons title={title} hidden={boardHidden}
     edit={publicBoardUrl(board, { edit: id })}
-    hide={publicBoardPostChange.bind(null, board, id, boardVersion, "hide")}
+    visibility={publicBoardPostChange.bind(null, board, id, boardVersion, operation)}
     remove={publicBoardPostChange.bind(null, board, id, boardVersion, "delete")} />;
   if (board === "notices" || board === "insurance" || importedGallery.has(path)) {
-    return <BoardAdminButtons title={title}
+    return <BoardAdminButtons title={title} hidden={boardHidden}
       edit={publicBoardUrl(board, { imported: path })}
-      hide={changePublicImportedPost.bind(null, board, path, "hide")}
+      visibility={changePublicImportedPost.bind(null, board, path, operation)}
       remove={changePublicImportedPost.bind(null, board, path, "delete")} />;
   }
   return null;

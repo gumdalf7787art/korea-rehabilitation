@@ -18,9 +18,9 @@ export default async function Reading({ params, searchParams }) {
     query = await searchParams;
   const staff = m?.role === "staff";
   const f = await DB.prepare(
-    "SELECT id,name,description,topic,speaker,mime,created_at,access,kind FROM files WHERE id=? AND hidden=0 AND (access='public' OR ?=1)",
+    "SELECT id,name,description,topic,speaker,mime,created_at,access,kind,hidden FROM files WHERE id=? AND (hidden=0 OR ?=1) AND (access='public' OR ?=1)",
   )
-    .bind(id, Number(qualified(m)))
+    .bind(id, Number(staff), Number(qualified(m)))
     .first();
   if (!f) notFound();
   const path = "/member/reading/" + id;
@@ -62,14 +62,14 @@ export default async function Reading({ params, searchParams }) {
         .filter(Boolean)
         .join(" · ")}
     >
-      {staff && <><Note code={query.note} /><PublicBoardPostTools post={{ path, title: f.name }}
+      {staff && <><Note code={query.note} /><PublicBoardPostTools post={{ path, title: f.name, boardHidden: Boolean(f.hidden) }}
         fileBoard={["insurance", "lecture"].includes(f.kind) ? f.kind : "files"} /></>}
       <section className="box">
         {f.mime.startsWith("video/") && (
           <Player
             id={id}
             position={position?.seconds || 0}
-            track={Boolean(m)}
+            track={Boolean(m) && !f.hidden}
           />
         )}
         <p className="body">{f.description}</p>
@@ -77,7 +77,7 @@ export default async function Reading({ params, searchParams }) {
           <a className="action" href={"/api/files/" + id}>
             원본 열기
           </a>
-          {m ? (
+          {m && !f.hidden ? (
             <form action={saveFile}>
               <input type="hidden" name="file" value={id} />
               <input
@@ -89,7 +89,7 @@ export default async function Reading({ params, searchParams }) {
                 {saved ? "저장 해제" : "내 자료로 저장"}
               </button>
             </form>
-          ) : (
+          ) : !m && (
             <Link
               href={
                 "/member/login?next=" +
