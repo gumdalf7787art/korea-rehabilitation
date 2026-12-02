@@ -1,6 +1,9 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
 import BoardList from "../board-list";
+import { BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor, PublicBoardPostTools } from "../board-admin-tools";
+import { currentMember } from "../../lib/portal";
+import { publicBoardForPath, publicBoardPaths } from "../../lib/public-boards";
 import WritingContent from "@gumdalf7787art/website-writing-module/renderer";
 import { boardMediaBase, getResourceBoardPost, listResourceBoardPosts } from "../../lib/board-posts";
 import ConferenceContent from "../conference-content";
@@ -178,7 +181,7 @@ const filter = (rows, q) =>
   );
 const byDate = (a, b) => (b.date || "").localeCompare(a.date || "");
 
-async function Listing({ model, q, page, searchType }) {
+async function Listing({ model, q, page, searchType, staffBoard }) {
   const { view, path } = model;
   if (view === "clinics") {
     const clinics = await listClinics(q);
@@ -360,7 +363,8 @@ async function Listing({ model, q, page, searchType }) {
     rows = [...rows.filter(row => !importedSources.has(row.source)), ...filter(imported, q)].sort(byDate);
   }
   if (["insurance", "notices", "lecture"].includes(view))
-    return <BoardList rows={rows} path={path} q={q} type={searchType} page={page} empty={empty} />;
+    return <BoardList rows={rows} path={path} q={q} type={searchType} page={page} empty={empty}
+      actions={staffBoard ? (post) => <PublicBoardPostTools post={post} fileBoard={staffBoard} /> : undefined} />;
   return (
     <>
       <QueryForm
@@ -372,7 +376,7 @@ async function Listing({ model, q, page, searchType }) {
     </>
   );
 }
-async function Gallery({ q, page }) {
+async function Gallery({ q, page, staff }) {
   const posts = filter(await publicGallery(), q);
   const perPage = 12;
   const lastPage = Math.max(1, Math.ceil(posts.length / perPage));
@@ -383,12 +387,15 @@ async function Gallery({ q, page }) {
       <QueryForm path="/news/gallery" q={q} placeholder="행사명으로 검색" />
       <div className="contentGallery">
         {posts.slice((current - 1) * perPage, current * perPage).map(post => (
-          <Link key={post.path} href={post.path}>
+          <article key={post.path}>
+          <Link href={post.path}>
             <figure>
               {post.cover && <img src={post.cover} alt="" loading="lazy" width="640" height="400" />}
               <figcaption>{post.title}</figcaption>
             </figure>
           </Link>
+          {staff && <PublicBoardPostTools post={post} />}
+          </article>
         ))}
       </div>
       {!posts.length && <p className="contentEmpty">검색 결과가 없습니다.</p>}
@@ -560,6 +567,10 @@ export default async function ContentPage({ params, searchParams }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const model = await resolvePage(slug);
   if (!model) notFound();
+  const managedBoard = publicBoardForPath(model.path);
+  const staff = managedBoard && (await currentMember())?.role === "staff";
+  const staffBoard = staff && model.path === publicBoardPaths[managedBoard] ? managedBoard : null;
+  const composing = staffBoard && isPublicBoardEditing(query);
   const section = sections.find((s) => s.slug === slug[0]);
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const page = Math.max(1, parseInt(query.p, 10) || 1);
@@ -583,6 +594,10 @@ export default async function ContentPage({ params, searchParams }) {
           <Overview section={section} />
         ) : (
           <div className="contentBody">
+            {staffBoard && <BoardPublicNote code={query.note} />}
+            {composing ? <PublicBoardEditor board={staffBoard} query={query} /> : <>
+            {staffBoard && <BoardWriteButton board={staffBoard} />}
+            {staff && isBoardPost && <PublicBoardPostTools post={model} />}
             {model.group && !isBoardPost && !isConferenceArchive && (
               <div className="contentMeta">
                 <span>{model.group}</span>
@@ -639,13 +654,15 @@ export default async function ContentPage({ params, searchParams }) {
                 q={q}
                 page={page}
                 searchType={query.type}
+                staffBoard={staffBoard}
               />
             )}
             {!isBoardPost && <ActionLinks links={links} />}
             {model.registrationEvent && <div className="portal conferenceRegistration">
               <ConferenceApplication event={model.registrationEvent} note={query.note} publicPage />
             </div>}
-            {model.path === "/news/gallery" && <Gallery q={q} page={page} />}
+            {model.path === "/news/gallery" && <Gallery q={q} page={page} staff={staff} />}
+            </>}
           </div>
         )}
       </div>

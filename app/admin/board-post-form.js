@@ -7,7 +7,7 @@ import "@gumdalf7787art/website-writing-module/editor.css";
 import { Field } from "../member/ui";
 import { changeBoardPost, submitBoardPost } from "./board-post-actions";
 
-export default function BoardPostForm({ board, name, post, initialBlocks, mediaBaseUrl, back, importedActions }) {
+export default function BoardPostForm({ board, name, post, initialBlocks, mediaBaseUrl, back, actions, imported = false }) {
   const [title, setTitle] = useState(post?.title || "");
   const [details, setDetails] = useState({
     summary: post?.summary || "", effective: post?.effective_on || "", source: post?.source_url || "",
@@ -15,10 +15,10 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
   const [blocks, setBlocks] = useState(initialBlocks);
   const [uploading, setUploading] = useState(false);
   const [result, save, pending] = useActionState(
-    importedActions?.save || submitBoardPost.bind(null, board, post?.id, post?.updated_at), null);
+    actions?.save || submitBoardPost.bind(null, board, post?.id, post?.updated_at), null);
   const [changeResult, change, changing] = useActionState(
-    importedActions?.change || changeBoardPost.bind(null, board, post?.id, post?.updated_at), null);
-  const hasArticleDetails = !importedActions && (board === "notices" || board === "insurance");
+    actions?.change || changeBoardPost.bind(null, board, post?.id, post?.updated_at), null);
+  const hasArticleDetails = !imported && (board === "notices" || board === "insurance");
   const detailInput = (name) => ({
     name, value: details[name],
     onChange: (event) => setDetails({ ...details, [name]: event.target.value }),
@@ -40,7 +40,7 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
       <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
       <Field title="제목" name="title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
       {hasArticleDetails && <Field title="요약 (선택)"><textarea {...detailInput("summary")} rows={2} maxLength={500} /></Field>}
-      {board === "gallery" && !importedActions && <p className="muted">본문의 첫 사진을 게시물 대표 사진으로 사용합니다.</p>}
+      {board === "gallery" && !imported && <p className="muted">본문의 첫 사진을 게시물 대표 사진으로 사용합니다.</p>}
       <WritingEditor blocks={blocks} title={title} onChange={setBlocks} uploading={uploading} locked={pending}
         setUploading={setUploading} uploadImage={uploadImage} mediaBaseUrl={mediaBaseUrl} />
       {hasArticleDetails && <div className="pair">

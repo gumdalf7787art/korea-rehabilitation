@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 
-export default function BoardList({rows, path, q = "", type = "", page = 1, empty, event, external = false}) {
+export default function BoardList({rows, path, q = "", type = "", page = 1, empty, event, external = false, actions}) {
   const result = (external || type === "title") && q
     ? rows.filter(row => row.title.toLocaleLowerCase().includes(q.toLocaleLowerCase()))
     : rows;
@@ -24,7 +24,7 @@ export default function BoardList({rows, path, q = "", type = "", page = 1, empt
       <tbody>{result.slice(start,start+12).map((row,i)=><tr key={row.path}>
         <td>{result.length-start-i}</td>
         <td>{external ? <a href={row.path} target="_blank" rel="noopener noreferrer">{row.title}</a>
-          : <Link href={row.path}>{row.title}</Link>}</td>
+          : <Link href={row.path}>{row.title}</Link>}{actions?.(row)}</td>
         <td>{(external ? row.source : row.author) || "—"}</td>
         <td>{row.date?.replaceAll("-",".") || "—"}</td>
         {!external && <td>{row.views ?? "—"}</td>}

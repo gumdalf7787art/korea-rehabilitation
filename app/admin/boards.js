@@ -11,6 +11,7 @@ import { Empty, Field, Note } from "../member/ui";
 import { boardAdminUrl } from "./board-navigation";
 import BoardPostManager, { isBoardComposing } from "./board-post-manager";
 import BoardPostForm from "./board-post-form";
+import { publicBoardUrl } from "../../lib/public-boards";
 import { managementUrl } from "./management-url";
 
 const boards = {
@@ -61,10 +62,10 @@ async function findImported(db, board, path) {
     importedPosts(db, board),
     db.prepare("SELECT 1 FROM hidden_board_posts WHERE path=? AND deleted=1").bind(path).first(),
   ]);
-  return deleted ? null : rows.find((row) => row.path === path);
+  return deleted ? null : rows.find((row) => row.path === path || row.aliases?.includes(path));
 }
 
-async function saveImported(board, path, version, _previous, form) {
+async function saveImported(board, path, version, publicPage, _previous, form) {
   "use server";
   await requireStaff();
   const { DB, FILES } = await portalEnv();
@@ -88,10 +89,10 @@ async function saveImported(board, path, version, _previous, form) {
   } catch (error) {
     return { error: error instanceof SyntaxError ? "본문 형식을 확인해 주세요." : error.message };
   }
-  redirect(boardAdminUrl(board, { note: "saved" }));
+  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note: "saved" }));
 }
 
-async function changeImported(board, path, _previous, form) {
+async function changeImported(board, path, publicPage, _previous, form) {
   "use server";
   await requireStaff();
   const { DB } = await portalEnv();
@@ -100,15 +101,40 @@ async function changeImported(board, path, _previous, form) {
   if (!match || !["hide", "publish", "delete"].includes(operation)) {
     return { error: "게시물과 작업을 확인해 주세요." };
   }
-  const keys = [path, ...(match.aliases || [])];
+  const keys = [match.path, ...(match.aliases || [])];
   const statements = operation === "publish"
     ? keys.map((key) => DB.prepare("DELETE FROM hidden_board_posts WHERE path=? AND deleted=0").bind(key))
     : keys.map((key) => DB.prepare(
       "INSERT INTO hidden_board_posts(path,deleted) VALUES(?,?) ON CONFLICT(path) DO UPDATE SET deleted=max(deleted,excluded.deleted)"
     ).bind(key, Number(operation === "delete")));
-  if (operation === "delete") statements.push(DB.prepare("DELETE FROM imported_board_edits WHERE path=?").bind(path));
+  if (operation === "delete") statements.push(DB.prepare("DELETE FROM imported_board_edits WHERE path=?").bind(match.path));
   await DB.batch(statements);
-  redirect(boardAdminUrl(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
+  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
+}
+
+export async function changePublicImportedPost(board, path, operation, previous, form) {
+  "use server";
+  form.set("operation", operation);
+  return changeImported(board, path, true, previous, form);
+}
+
+export async function ImportedBoardEditor({ db, board, path, publicPage = false }) {
+  const [match, edits, hidden] = await Promise.all([findImported(db, board, path), importedBoardEdits(), hiddenBoardPaths()]);
+  const back = (publicPage ? publicBoardUrl : boardAdminUrl)(board);
+  if (!match) return <section className="box"><Empty>게시물을 찾을 수 없습니다.</Empty><Link href={back}>목록으로</Link></section>;
+  const original = match.uid
+    ? legacyPostPage(await db.prepare("SELECT * FROM legacy_board_posts WHERE board=? AND uid=?").bind(board, match.uid).first())
+    : match;
+  const edit = edits.get(match.path);
+  const post = { title: edit?.title || original.title, published: !hidden.has(match.path) };
+  const initialBlocks = boardPostBlocks({
+    content_blocks: edit?.content_blocks,
+    body: original.paragraphs?.join("\n") || (!match.uid && board !== "gallery" ? original.description : ""),
+  });
+  return <BoardPostForm key={match.path} board={board} name={boards[board].title} imported
+    {...{ post, initialBlocks, back }} mediaBaseUrl={boardMediaBase}
+    actions={{ save: saveImported.bind(null, board, match.path, edit?.updated_at ?? null, publicPage),
+      change: changeImported.bind(null, board, match.path, publicPage) }} />;
 }
 
 export default async function BoardManagement({ db, query }) {
@@ -120,22 +146,7 @@ export default async function BoardManagement({ db, query }) {
   }
   const board = managedImportedBoard(query.board);
   if (board !== "medical" && typeof query.imported === "string") {
-    const path = query.imported;
-    const [match, edits, hidden] = await Promise.all([findImported(db, board, path), importedBoardEdits(), hiddenBoardPaths()]);
-    const back = boardAdminUrl(board);
-    if (!match) return <section className="box"><Empty>게시물을 찾을 수 없습니다.</Empty><Link href={back}>목록으로</Link></section>;
-    const original = match.uid
-      ? legacyPostPage(await db.prepare("SELECT * FROM legacy_board_posts WHERE board=? AND uid=?").bind(board, match.uid).first())
-      : match;
-    const edit = edits.get(path);
-    const post = { title: edit?.title || original.title, published: !hidden.has(path) };
-    const initialBlocks = boardPostBlocks({
-      content_blocks: edit?.content_blocks,
-      body: original.paragraphs?.join("\n") || (!match.uid && board !== "gallery" ? original.description : ""),
-    });
-    return <BoardPostForm key={path} board={board} name={boards[board].title}
-      {...{ post, initialBlocks, back }} mediaBaseUrl={boardMediaBase}
-      importedActions={{ save: saveImported.bind(null, board, path, edit?.updated_at ?? null), change: changeImported.bind(null, board, path) }} />;
+    return <ImportedBoardEditor db={db} board={board} path={query.imported} />;
   }
   const composing = board !== "medical" && isBoardComposing(query);
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 120) : "";

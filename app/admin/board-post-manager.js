@@ -4,6 +4,8 @@ import { boardMediaBase, boardPostBlocks, boardPostPath, managedBoardPosts, read
 import { Empty, Field } from "../member/ui";
 import BoardPostForm from "./board-post-form";
 import { boardAdmin, boardAdminUrl } from "./board-navigation";
+import { publicBoardUrl } from "../../lib/public-boards";
+import { changePublicBoardPost, savePublicBoardPost } from "./board-post-actions";
 
 const per = 25;
 
@@ -11,13 +13,17 @@ export function isBoardComposing(query) {
   return query.write === "1" || typeof query.edit === "string";
 }
 
-export default async function BoardPostManager({ db, board, query }) {
+export default async function BoardPostManager({ db, board, query, publicPage = false }) {
   const { title: name, tab, params } = boardAdmin[board];
-  const back = boardAdminUrl(board);
+  const back = publicPage ? publicBoardUrl(board) : boardAdminUrl(board);
   if (isBoardComposing(query)) {
     const post = typeof query.edit === "string" ? await readBoardPost(db, board, query.edit) : null;
     if (query.edit && !post) return <section className="box"><Empty>게시물을 찾을 수 없습니다.</Empty><Link href={back}>목록으로</Link></section>;
-    return <BoardPostForm key={post?.id || board} board={board} name={name} post={post}
+    const actions = publicPage ? {
+      save: savePublicBoardPost.bind(null, board, post?.id, post?.updated_at),
+      change: changePublicBoardPost.bind(null, board, post?.id, post?.updated_at),
+    } : undefined;
+    return <BoardPostForm key={post?.id || board} board={board} name={name} post={post} actions={actions}
       initialBlocks={boardPostBlocks(post)} mediaBaseUrl={boardMediaBase} back={back} />;
   }
   const q = typeof query.authoredQ === "string" ? query.authoredQ.trim().slice(0, 120) : "";

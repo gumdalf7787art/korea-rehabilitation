@@ -6,6 +6,7 @@ import {
 } from "../../../lib/portal";
 import Link from "next/link";
 import BoardList from "../../board-list";
+import { BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor, PublicBoardPostTools } from "../../board-admin-tools";
 import { Frame } from "../ui";
 import { listResourceBoardPosts } from "../../../lib/board-posts";
 export const metadata = { title: "자료 찾기" };
@@ -13,6 +14,10 @@ export default async function Documents({ searchParams }) {
   const q = await searchParams,
     member = await currentMember(),
     { DB } = await portalEnv();
+  const staff = member?.role === "staff";
+  if (staff && isPublicBoardEditing(q)) {
+    return <Frame title="자료실"><PublicBoardEditor board="files" query={q} /></Frame>;
+  }
   const term = String(q.q ?? "")
       .trim()
       .slice(0, 100),
@@ -32,8 +37,10 @@ export default async function Documents({ searchParams }) {
       {!member && (
         <Link href="/member/login?next=/member/documents">회원 로그인</Link>
       )}
+      {staff && <><BoardPublicNote code={q.note} /><BoardWriteButton board="files" /></>}
       <BoardList path="/member/documents" q={term} event={event} type={q.type}
         page={Math.max(1, parseInt(q.p,10)||1)}
+        actions={staff ? (post) => <PublicBoardPostTools post={post} /> : undefined}
         rows={rows} />
     </Frame>
   );

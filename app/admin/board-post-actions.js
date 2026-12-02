@@ -4,6 +4,12 @@ import { redirect } from "next/navigation";
 import { fields, portalEnv, requireStaff } from "../../lib/portal";
 import { manageBoardPost, readBoardPost, saveBoardPost } from "../../lib/board-posts";
 import { boardAdminUrl } from "./board-navigation";
+import { publicBoardUrl } from "../../lib/public-boards";
+
+export async function publicBoardPostChange(board, postId, version, operation, previous, form) {
+  form.set("operation", operation);
+  return changeBoardPost(board, postId, version, previous, form, true);
+}
 
 const boards = ["notices", "insurance", "gallery", "lecture", "files"];
 
@@ -16,7 +22,7 @@ function validSource(source) {
   }
 }
 
-export async function submitBoardPost(board, postId, version, _previous, form) {
+export async function submitBoardPost(board, postId, version, _previous, form, publicPage = false) {
   await requireStaff();
   if (!boards.includes(board)) {
     return { error: "게시판을 확인해 주세요." };
@@ -45,10 +51,10 @@ export async function submitBoardPost(board, postId, version, _previous, form) {
   } catch (error) {
     return { error: error instanceof SyntaxError ? "본문 형식을 확인해 주세요." : error.message };
   }
-  redirect(boardAdminUrl(board, { note: "saved" }));
+  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note: "saved" }));
 }
 
-export async function changeBoardPost(board, postId, version, _previous, form) {
+export async function changeBoardPost(board, postId, version, _previous, form, publicPage = false) {
   await requireStaff();
   const operation = fields(form, "operation");
   if (!boards.includes(board) || !postId || !["hide", "publish", "delete"].includes(operation)) {
@@ -58,5 +64,13 @@ export async function changeBoardPost(board, postId, version, _previous, form) {
   if (!await manageBoardPost(DB, board, postId, version, operation)) {
     return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
   }
-  redirect(boardAdminUrl(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
+  redirect((publicPage ? publicBoardUrl : boardAdminUrl)(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
+}
+
+export async function savePublicBoardPost(board, postId, version, previous, form) {
+  return submitBoardPost(board, postId, version, previous, form, true);
+}
+
+export async function changePublicBoardPost(board, postId, version, previous, form) {
+  return changeBoardPost(board, postId, version, previous, form, true);
 }

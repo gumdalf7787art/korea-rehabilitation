@@ -6,19 +6,41 @@ import {
   qualified,
   dateKR,
 } from "../../../../lib/portal";
-import { Frame } from "../../ui";
+import { Field, Frame, Note } from "../../ui";
 import { saveFile } from "../../actions";
+import { editPublicFile } from "../../../admin/public-file-actions";
+import { PublicBoardPostTools } from "../../../board-admin-tools";
 import Player from "./player";
-export default async function Reading({ params }) {
+export default async function Reading({ params, searchParams }) {
   const { id } = await params,
     m = await currentMember(),
-    { DB } = await portalEnv();
+    { DB } = await portalEnv(),
+    query = await searchParams;
+  const staff = m?.role === "staff";
   const f = await DB.prepare(
-    "SELECT id,name,description,topic,speaker,mime,created_at FROM files WHERE id=? AND hidden=0 AND (access='public' OR ?=1)",
+    "SELECT id,name,description,topic,speaker,mime,created_at,access,kind FROM files WHERE id=? AND hidden=0 AND (access='public' OR ?=1)",
   )
     .bind(id, Number(qualified(m)))
     .first();
   if (!f) notFound();
+  const path = "/member/reading/" + id;
+  if (staff && query.edit === "1") {
+    return <Frame title="자료 수정">
+      <Note code={query.note} />
+      <form className="box stack" action={editPublicFile.bind(null, id)}>
+        <Field title="자료명" name="name" required maxLength={180} defaultValue={f.name} />
+        <div className="pair">
+          <Field title="주제" name="topic" maxLength={120} defaultValue={f.topic} />
+          <Field title="연자" name="speaker" maxLength={120} defaultValue={f.speaker} />
+        </div>
+        <Field title="설명"><textarea name="description" rows={5} maxLength={2000} defaultValue={f.description} /></Field>
+        <Field title="열람 대상"><select name="access" defaultValue={f.access}>
+          <option value="public">전체 공개</option><option value="member">정회원 전용</option>
+        </select></Field>
+        <div className="actions"><button>자료 저장</button><Link href={path}>취소</Link></div>
+      </form>
+    </Frame>;
+  }
   const [saved, position] = m
     ? await Promise.all([
         DB.prepare(
@@ -40,6 +62,8 @@ export default async function Reading({ params }) {
         .filter(Boolean)
         .join(" · ")}
     >
+      {staff && <><Note code={query.note} /><PublicBoardPostTools post={{ path, title: f.name }}
+        fileBoard={["insurance", "lecture"].includes(f.kind) ? f.kind : "files"} /></>}
       <section className="box">
         {f.mime.startsWith("video/") && (
           <Player
