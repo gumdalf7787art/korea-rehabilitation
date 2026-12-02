@@ -7,7 +7,7 @@
 }
 :root {
   --brand: #139db9;
-  --brand-deep: #101d35;
+  --brand-deep: #122947;
   --brand-tint: #eaf0f8;
   --brand-hover: #dce7f5;
   --brand-light: #bdcfe7;
@@ -1028,7 +1028,7 @@ input {
 
 html { scrollbar-gutter: stable; }
 .siteHeader { --nav-columns: minmax(184px, 1.12fr) minmax(0, 4fr) minmax(184px, .95fr); }
-.siteHeader.menuOpen { background: rgb(16 29 53 / 92%); }
+.siteHeader.menuOpen { background: color-mix(in srgb, var(--brand-deep) 92%, transparent); }
 .siteHeader .headInside, .megaInside {
   display: grid;
   grid-template-columns: var(--nav-columns);

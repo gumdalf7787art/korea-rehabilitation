@@ -1,4 +1,5 @@
 .portal.memberWorkspace {
+  --accent: var(--brand-deep);
   width: 100%;
   padding: 30px 0 72px;
 }
@@ -16,7 +17,7 @@
   align-items: stretch;
   gap: 18px;
   padding: clamp(16px, 2vw, 24px);
-  background: linear-gradient(155deg, #142944, var(--brand-deep));
+  background: var(--brand-deep);
   color: #fff;
   min-width: 0;
 }
@@ -31,7 +32,7 @@
 .memberIdentityName > div { min-width: 0; display: grid; gap: 5px; overflow-wrap: anywhere; }
 .memberIdentityName strong { font-size: 16px; }
 .memberIdentityName div span, .memberIdentity dl dt { font-size: 13px; color: var(--brand-light); }
-.memberInitial { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--accent-hover); font-weight: 700; }
+.memberInitial { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: #ffffff20; font-weight: 700; }
 .memberWorkspace .memberIdentity dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 18px 0 0; }
 .memberIdentity dl div { display: grid; grid-template-columns: minmax(55px, auto) minmax(0, 1fr); align-items: start; gap: 8px; }
 .memberIdentity dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
@@ -50,11 +51,15 @@
   font-weight: 620;
 }
 .memberNavLink svg, .memberSignOut svg { flex: none; }
-.memberWorkspace .memberNavLink:hover, .memberWorkspace .memberNavLink[aria-current="page"], .memberWorkspace .memberSignOut button:hover {
+.memberWorkspace .memberNavLink:hover, .memberWorkspace .memberSignOut button:hover {
   color: #fff;
-  background: var(--accent-hover);
+  background: #ffffff14;
 }
-.memberWorkspace .memberNavLink[aria-current="page"] { box-shadow: inset 3px 0 0 #8faacc; }
+.memberWorkspace .memberNavLink[aria-current="page"] {
+  color: #fff;
+  background: #ffffff20;
+  box-shadow: inset 3px 0 0 #8faacc;
+}
 .memberSidebar :focus-visible { outline-color: var(--brand-light); }
 .memberSignOut { margin: auto 0 0; }
 .memberWorkspaceContent { min-width: 0; min-height: 600px; padding: clamp(16px, 2.8vw, 36px); }
