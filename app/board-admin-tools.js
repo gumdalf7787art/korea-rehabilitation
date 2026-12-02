@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PenLine } from "lucide-react";
 import { portalEnv } from "../lib/portal";
 import { galleryPosts } from "../lib/content";
-import { publicBoardNames, publicBoardForPath, publicBoardUrl } from "../lib/public-boards";
+import { boardReturnHref, publicBoardNames, publicBoardForPath, publicBoardUrl } from "../lib/public-boards";
 import BoardPostManager, { isBoardComposing } from "./admin/board-post-manager";
 import { changePublicImportedPost, ImportedBoardEditor } from "./admin/boards";
 import { publicBoardPostChange } from "./admin/board-post-actions";
@@ -23,6 +23,13 @@ export function BoardWriteButton({ board }) {
   </div>;
 }
 
+export function BoardPostFooter({ post, list, staff, fileBoard }) {
+  return <footer className="boardToolsFooter">
+    <div className="boardTools"><Link className="boardToolsBack" href={boardReturnHref(post.path, list)}>목록으로</Link></div>
+    {staff && <PublicBoardPostTools post={post} fileBoard={fileBoard} />}
+  </footer>;
+}
+
 export function BoardPublicNote({ code }) {
   return directNotes.includes(code) ? <div className="portal boardToolsNote"><Note code={code} /></div> : null;
 }
@@ -40,7 +47,7 @@ export async function PublicBoardEditor({ board, query }) {
   </div>;
 }
 
-export function PublicBoardPostTools({ post, fileBoard = "files" }) {
+function PublicBoardPostTools({ post, fileBoard = "files" }) {
   const { path, title, boardVersion, boardHidden = false } = post;
   const id = path.split("/").at(-1);
   const operation = boardHidden ? "publish" : "hide";

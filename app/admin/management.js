@@ -4,6 +4,7 @@ import Banners from "./banners";
 import BoardManagement, { managedImportedBoard } from "./boards";
 import BoardNavigation from "./board-navigation";
 import BoardPostManager, { isBoardComposing } from "./board-post-manager";
+import { legalConsultationPage } from "../../lib/site";
 import ClinicAdmin from "./editor/panel";
 import EditEvent from "./events/[id]/panel";
 
@@ -45,7 +46,7 @@ async function Consultations({ db, off, board }) {
       <section className="box">
         <h2>비공개 문의</h2>
         <nav className="sections" aria-label="문의 분류">
-          {[["", "전체"], ["qa", "Q&A게시판"], ["insurance", "보험상담"]].map(([key, title]) =>
+          {[["", "전체"], ["qa", "Q&A게시판"], ["insurance", legalConsultationPage.title]].map(([key, title]) =>
             <Link key={key} aria-current={board === key ? "page" : undefined}
               href={managementUrl("consult", { board: key })}>{title}</Link>
           )}
@@ -59,7 +60,7 @@ async function Consultations({ db, off, board }) {
                     {q.subject} · {q.status}
                   </summary>
                   <p className="muted">
-                    {q.name} · {q.board === "insurance" ? "보험상담" : q.board === "qa" ? "Q&A" : q.category} · {dateKR(q.created_at)}
+                    {q.name} · {q.board === "insurance" ? legalConsultationPage.title : q.board === "qa" ? "Q&A" : q.category} · {dateKR(q.created_at)}
                   </p>
                   <p className="body">{q.body}</p>
                   <form action={respond} className="stack">

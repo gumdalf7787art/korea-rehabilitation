@@ -1041,11 +1041,11 @@ html { scrollbar-gutter: stable; }
   gap: 8px;
   text-align: center;
 }
-.desktopNav button {
+.siteHeader .desktopNav a {
   padding: 12px 0; border: 0; background: transparent; color: white;
   white-space: nowrap; font-size: calc(clamp(13px, 1.05vw, 16px) - 2pt); font-weight: 650;
 }
-.desktopNav button:hover, .megaColumn a:hover { color: var(--brand-light); }
+.siteHeader .desktopNav a:hover, .megaColumn a:hover { color: var(--brand-light); }
 .headTools { justify-self: end; white-space: nowrap; }
 .headTools:has(.memberButton) { min-width: 0; }
 .headAccountLinks {
@@ -1079,7 +1079,7 @@ html { scrollbar-gutter: stable; }
 .megaInside { width: min(var(--max), calc(100% - 80px)); margin: auto; padding: 22px 0 30px; border-top: 1px solid #ffffff36; align-items: start; }
 .megaMotto { margin: 0; font-size: clamp(19px, 1.8vw, 27px); font-weight: 680; line-height: 1.45; color: var(--brand-light); }
 .megaColumn a { display: block; padding: 6px 2px; font-size: calc(15px - 2pt); }
-.megaColumn strong { display: none; }
+.megaColumn .megaHeading { display: none; }
 .subHero {
   position: relative;
   isolation: isolate;
@@ -1109,8 +1109,8 @@ html { scrollbar-gutter: stable; }
   .megaInside { display: block; padding: 15px 0 24px; max-height: calc(100dvh - 68px); overflow-y: auto; }
   .megaMotto { margin-bottom: 14px; font-size: 18px; }
   .megaColumns { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; text-align: left; }
-  .megaColumn strong { display: block; margin-bottom: 4px; font-size: calc(1em - 2pt); }
   .megaColumn a { font-size: calc(14px - 2pt); }
+  .megaColumn .megaHeading { display: block; padding: 0; margin-bottom: 4px; font-size: calc(1em - 2pt); font-weight: 700; }
 }
 @media (max-width: 600px) {
   .megaInside { width: calc(100% - 36px); }

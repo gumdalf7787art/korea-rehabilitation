@@ -17,4 +17,6 @@
 .boardToolsEditor { margin-bottom: 28px; }
 .boardList .boardToolsPrivate { margin-inline-start: 8px; }
 .contentGallery .boardToolsPrivate { margin-top: 6px; }
-.boardToolsFooter { justify-content: flex-end; margin-top: 28px; padding-top: 16px; border-top: 1px solid #d4dfee; }
+.boardToolsFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 28px; padding-top: 16px; border-top: 1px solid #d4dfee; }
+.boardTools a.boardToolsBack { color: #fff; background: #122947; border-color: #122947; padding-inline: 16px; }
+.boardTools a.boardToolsBack:hover { background: #204063; }

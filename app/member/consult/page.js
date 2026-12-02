@@ -4,6 +4,7 @@ import {
   qualified,
   requireMember,
 } from "../../../lib/portal";
+import { legalConsultationPage } from "../../../lib/site";
 import { consult } from "../actions";
 import { Field, Frame, Note, Empty } from "../ui";
 export const metadata = { title: "상담·문의" };
@@ -24,7 +25,7 @@ export default async function Consult({ searchParams, board }) {
   ].filter((x) => x !== "법률상담" || qualified(m));
   return (
     <Frame
-      title={board === "qa" ? "Q&A게시판" : board === "insurance" ? "보험상담" : "상담·문의"}
+      title={board === "qa" ? "Q&A게시판" : board === "insurance" ? legalConsultationPage.title : "상담·문의"}
       description="작성한 내용과 답변은 본인과 사무국 담당자가 확인합니다. 환자의 이름, 주민번호 등 식별 정보는 입력하지 마세요."
     >
       <Note code={q.note} />
@@ -63,7 +64,7 @@ export default async function Consult({ searchParams, board }) {
                     {x.subject} · {x.status}
                   </summary>
                   <p className="muted">
-                    {x.board === "insurance" ? "보험상담" : x.board === "qa" ? "Q&A" : x.category} · {dateKR(x.created_at)}
+                    {x.board === "insurance" ? legalConsultationPage.title : x.board === "qa" ? "Q&A" : x.category} · {dateKR(x.created_at)}
                   </p>
                   <p className="body">{x.body}</p>
                   {x.response && (

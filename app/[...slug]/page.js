@@ -1,9 +1,9 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
 import BoardList, { BoardPrivateBadge } from "../board-list";
-import { BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor, PublicBoardPostTools } from "../board-admin-tools";
+import { BoardPostFooter, BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
-import { publicBoardForPath, publicBoardPaths } from "../../lib/public-boards";
+import { boardListHref, boardPostHref, publicBoardForPath, publicBoardPaths } from "../../lib/public-boards";
 import WritingContent from "@gumdalf7787art/website-writing-module/renderer";
 import { boardMediaBase, getResourceBoardPost, listResourceBoardPosts } from "../../lib/board-posts";
 import ConferenceContent from "../conference-content";
@@ -124,13 +124,13 @@ function ActionLinks({ links = [] }) {
     </div>
   ) : null;
 }
-function ResultList({ rows, empty = "공개된 자료가 없습니다." }) {
+function ResultList({ rows, empty = "공개된 자료가 없습니다.", listHref }) {
   if (!rows.length) return <p className="contentEmpty">{empty}</p>;
   return (
     <ul className="contentRows">
       {rows.map((row) => (
         <li key={row.path}>
-          <a href={row.path}>
+          <a href={listHref ? boardPostHref(row.path, listHref) : row.path}>
             <span className="contentRowCopy">
               {row.group && <small>{row.group}</small>}
               <strong>{row.title}</strong>
@@ -145,7 +145,7 @@ function ResultList({ rows, empty = "공개된 자료가 없습니다." }) {
     </ul>
   );
 }
-function PagedList({ rows, path, q, page, empty, type }) {
+function PagedList({ rows, path, q, page, empty, type, boardList = false }) {
   const perPage = 12;
   const count = Math.max(1, Math.ceil(rows.length / perPage));
   const current = Math.min(count, page);
@@ -161,6 +161,7 @@ function PagedList({ rows, path, q, page, empty, type }) {
       <ResultList
         rows={rows.slice((current - 1) * perPage, current * perPage)}
         empty={empty}
+        listHref={boardList ? boardListHref(path, { q, p: current }) : undefined}
       />
       {count > 1 && (
         <nav className="contentPager" aria-label="목록 페이지">
@@ -379,7 +380,7 @@ async function Listing({ model, q, page, searchType, staffBoard }) {
         q={q}
         placeholder="제목 또는 키워드"
       />
-      <PagedList rows={rows} empty={empty} path={path} q={q} page={page} />
+      <PagedList rows={rows} empty={empty} path={path} q={q} page={page} boardList />
     </>
   );
 }
@@ -388,14 +389,14 @@ async function Gallery({ q, page, staff }) {
   const perPage = 12;
   const lastPage = Math.max(1, Math.ceil(posts.length / perPage));
   const current = Math.min(page, lastPage);
-  const url = (number) => "/news/gallery?" + new URLSearchParams({ q, p: number });
+  const url = (number) => boardListHref(publicBoardPaths.gallery, { q, p: number });
   return (
     <>
       <QueryForm path="/news/gallery" q={q} placeholder="행사명으로 검색" />
       <div className="contentGallery">
         {posts.slice((current - 1) * perPage, current * perPage).map(post => (
           <article key={post.path}>
-            <Link href={post.path}>
+            <Link href={boardPostHref(post.path, url(current))}>
               <figure>
                 {post.cover && <img src={post.cover} alt="" loading="lazy" width="640" height="400" />}
                 <figcaption>{post.title}</figcaption>
@@ -668,7 +669,7 @@ export default async function ContentPage({ params, searchParams }) {
               <ConferenceApplication event={model.registrationEvent} note={query.note} publicPage />
             </div>}
             {model.path === "/news/gallery" && <Gallery q={q} page={page} staff={staff} />}
-            {staff && isBoardPost && <PublicBoardPostTools post={model} />}
+            {isBoardPost && <BoardPostFooter post={model} list={query.list} staff={staff} />}
             </>}
           </div>
         )}

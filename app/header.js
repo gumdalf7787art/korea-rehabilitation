@@ -56,8 +56,8 @@ export default function Header({ account, sectionLinks }) {
       <div className="headInside">
         <Link href="/" className="brand" aria-label={siteName + " 홈"}><img src="/brand/logo.svg" alt={siteName} /></Link>
         <nav className="desktopNav" aria-label="주 메뉴">
-          {menus.map(([title], i) => <button key={title} aria-expanded={open} aria-controls="allMenus"
-            onMouseEnter={reveal} onClick={e => { reveal(e); requestAnimationFrame(() => header.current?.querySelectorAll(".megaColumn")[i]?.querySelector("a")?.focus()); }}>{title}</button>)}
+          {menus.map(([title, links]) => <Link key={title} href={links[0][0]} aria-expanded={open} aria-controls="allMenus"
+            onMouseEnter={reveal} onFocus={reveal} onClick={() => setOpen(false)}>{title}</Link>)}
         </nav>
         <div className="headTools">
           <Link aria-label="통합검색" href="/search" className="iconButton"><Search /></Link>
@@ -85,7 +85,7 @@ export default function Header({ account, sectionLinks }) {
           <p className="megaMotto">지금까지 30년<br/>앞으로 30년</p>
           <nav className="megaColumns" aria-label="전체 메뉴">
             {menus.map(([title, links]) => <div className="megaColumn" key={title}>
-              <strong>{title}</strong>
+              <Link className="megaHeading" href={links[0][0]} onClick={() => setOpen(false)}>{title}</Link>
               {links.map(([href,label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
             </div>)}
           </nav>

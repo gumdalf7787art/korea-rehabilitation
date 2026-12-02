@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, CircleHelp, FileText, FolderOpen, Images, Megaphone, Newspaper, Shield, Video } from "lucide-react";
 import { managementUrl } from "./management-url";
+import { legalConsultationPage } from "../../lib/site";
 import "./board-management.css";
 
 export const boardAdmin = {
@@ -10,7 +11,7 @@ export const boardAdmin = {
   lecture: { title: "학술동영상", tab: "files", params: { kind: "lecture" }, icon: Video },
   files: { title: "자료실", tab: "files", params: {}, icon: FolderOpen },
   qa: { title: "Q&A게시판", tab: "consult", params: { board: "qa" }, icon: CircleHelp },
-  consult: { title: "보험상담", tab: "consult", params: { board: "insurance" }, icon: FileText },
+  consult: { title: legalConsultationPage.title, tab: "consult", params: { board: "insurance" }, icon: FileText },
   medical: { title: "최근 의료계 뉴스", tab: "boards", params: { board: "medical" }, icon: Newspaper },
 };
 

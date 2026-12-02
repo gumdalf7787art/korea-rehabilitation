@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { boardListHref, boardPostHref } from "../lib/public-boards";
 
 export function BoardPrivateBadge() {
   return <span className="boardToolsPrivate">비공개</span>;
@@ -13,7 +14,7 @@ export default function BoardList({rows, path, q = "", type = "", page = 1, empt
   const current = Math.min(page, pages);
   const start = (current - 1) * 12;
   function pageLink(p) {
-    return path + "?" + new URLSearchParams({ q, type, p, ...(event ? {event} : {}) });
+    return boardListHref(path, { q, type, p, event });
   }
   return <div className="boardList">
     <div className="boardBar"><div><strong>리스트 전체보기</strong>　 Total <b>{result.length}</b></div>
@@ -28,7 +29,7 @@ export default function BoardList({rows, path, q = "", type = "", page = 1, empt
       <tbody>{result.slice(start,start+12).map((row,i)=><tr key={row.path}>
         <td>{result.length-start-i}</td>
         <td>{external ? <a href={row.path} target="_blank" rel="noopener noreferrer">{row.title}</a>
-          : <Link href={row.path}>{row.title}</Link>}
+          : <Link href={boardPostHref(row.path, pageLink(current))}>{row.title}</Link>}
           {row.boardHidden && <BoardPrivateBadge />}</td>
         <td>{(external ? row.source : row.author) || "—"}</td>
         <td>{row.date?.replaceAll("-",".") || "—"}</td>

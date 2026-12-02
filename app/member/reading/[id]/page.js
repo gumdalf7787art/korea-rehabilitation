@@ -9,7 +9,7 @@ import {
 import { Field, Frame, Note } from "../../ui";
 import { saveFile } from "../../actions";
 import { editPublicFile } from "../../../admin/public-file-actions";
-import { PublicBoardPostTools } from "../../../board-admin-tools";
+import { BoardPostFooter } from "../../../board-admin-tools";
 import Player from "./player";
 export default async function Reading({ params, searchParams }) {
   const { id } = await params,
@@ -100,9 +100,8 @@ export default async function Reading({ params, searchParams }) {
           )}
         </div>
       </section>
-      <Link href="/member/documents">자료 목록</Link>
-      {staff && <PublicBoardPostTools post={{ path, title: f.name, boardHidden: Boolean(f.hidden) }}
-        fileBoard={["insurance", "lecture"].includes(f.kind) ? f.kind : "files"} />}
+      <BoardPostFooter post={{ path, title: f.name, boardHidden: Boolean(f.hidden) }}
+        list={query.list} staff={staff} fileBoard={["insurance", "lecture"].includes(f.kind) ? f.kind : "files"} />
     </Frame>
   );
 }
