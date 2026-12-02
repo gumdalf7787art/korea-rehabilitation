@@ -56,10 +56,6 @@ export default async function Event({ params, searchParams }) {
               <dd>{dateKR(event.priority_opens_at)}</dd>
             </>
           )}
-          <dt>일반 신청 기간</dt>
-          <dd>
-            {settings?.registrationPeriod?.start === false ? "공개 즉시" : dateKR(event.opens_at)} ~ {settings?.registrationPeriod?.end === false ? "행사 종료 시" : dateKR(event.closes_at)}
-          </dd>
           <dt>등록 대상</dt>
           <dd>{event.members_only ? "정회원" : settings?.allowGuests ? "회원과 비회원" : "가입 회원"}</dd>
           <dt>등록비</dt>

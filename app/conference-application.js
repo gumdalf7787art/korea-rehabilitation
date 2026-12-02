@@ -4,11 +4,24 @@ import { conferenceFeeLabel, conferenceFields, readConferenceSettings } from "..
 import { cancelRegistration, enroll } from "./member/actions";
 import { Field, Note, statusName } from "./member/ui";
 import "./member/portal.css";
+import "./conference-application.css";
+
+function PaymentInstructions() {
+  return (
+    <div className="conferencePayment">
+      <h3>납부 방법</h3>
+      <p>유료 등록은 아래 계좌로 이체해 주세요.</p>
+      <p><strong>KB국민은행 209701-04-525239</strong><br />예금주 대한재활의학과의사회</p>
+      <p>문의 <a href="tel:15994897">1599-4897</a> / <a href="mailto:kmreha@naver.com">kmreha@naver.com</a></p>
+    </div>
+  );
+}
 
 export default async function ConferenceApplication({ event, note, publicPage = false }) {
   const { DB } = await portalEnv();
   const member = await currentMember();
   const settings = readConferenceSettings(event.registration_settings);
+  const hasPaidOptions = settings ? settings.categories.some(({ fee }) => fee > 0) : event.fee > 0;
   const now = timestamp();
   const priority = event.priority_opens_at && event.priority_opens_at <= now && now < event.opens_at;
   const open = !event.is_test && (event.opens_at <= now || (priority && qualified(member))) && event.closes_at > now;
@@ -39,6 +52,7 @@ export default async function ConferenceApplication({ event, note, publicPage = 
           {reg.fee > 0 && reg.status === "registered" && (reg.paid_at ? " · 입금 확인" : " · 입금 확인 전")}
         </p>
         {reg.registration_category && <p>등록 구분 {reg.registration_category} · 등록비 {conferenceFeeLabel(reg.fee)}</p>}
+        {reg.fee > 0 && reg.status === "registered" && !reg.paid_at && <PaymentInstructions />}
         {open && !reg.paid_at && !reg.attended_at && (
           <form action={cancelRegistration}>
             <input type="hidden" name="event" value={event.id} />
@@ -47,7 +61,7 @@ export default async function ConferenceApplication({ event, note, publicPage = 
           </form>
         )}
         {reg.paid_at && <Link href="/member/consult">취소·환불 문의</Link>}
-      </> : guestDone ? null : needsLogin && (open || priority) ? (
+      </> : guestDone ? (hasPaidOptions && <PaymentInstructions />) : needsLogin && (open || priority) ? (
         <Link className="action" href={"/member/login?next=" + encodeURIComponent(path)}>로그인하고 신청</Link>
       ) : canApply ? (
         <form action={enroll} className="stack">
@@ -63,16 +77,20 @@ export default async function ConferenceApplication({ event, note, publicPage = 
                     name={"applicant_" + key} defaultValue={values[key] || ""} required={settings.fields[key] === "required"}
                     maxLength={max} {...props} />
                 ))}
-              <Field title="등록 구분">
-                <select name="registration_category" required defaultValue={settings.categories.length === 1 ? "0" : ""}>
-                  <option value="" disabled>등록 구분을 선택하세요</option>
-                  {settings.categories.map(({ label, fee }, index) => (
-                    <option key={label} value={index}>{label} · {conferenceFeeLabel(fee)}</option>
-                  ))}
-                </select>
-              </Field>
             </div>
+            <fieldset className="conferenceCategories">
+              <legend>등록 구분 (필수)</legend>
+              {settings.categories.map(({ label, fee }, index) => (
+                <label className="conferenceCategoryOption" key={label}>
+                  <input type="radio" name="registration_category" value={index} required
+                    defaultChecked={settings.categories.length === 1} />
+                  <span>{label}</span>
+                  <strong>{conferenceFeeLabel(fee)}</strong>
+                </label>
+              ))}
+            </fieldset>
           </>}
+          {hasPaidOptions && <PaymentInstructions />}
           <div><button>{event.taken >= event.capacity ? "대기 신청" : "등록하기"}</button></div>
         </form>
       ) : (

@@ -1,0 +1,44 @@
+.conferenceCategories {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+}
+.conferenceCategories legend { font-weight: 650; }
+.conferenceCategoryOption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.conferenceCategoryOption:has(input:checked) {
+  border-color: var(--brand-deep);
+  background: var(--brand-tint);
+}
+.portal .conferenceCategoryOption input[type="radio"] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand-deep);
+}
+.conferenceCategoryOption strong { color: var(--brand-deep); white-space: nowrap; }
+.conferencePayment {
+  display: grid;
+  gap: 5px;
+  margin-block: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.portal .conferencePayment h3, .conferencePayment p { margin: 0; }
