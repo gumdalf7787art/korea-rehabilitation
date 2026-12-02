@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { conferenceFeeLabel } from "../../../lib/conference-registration";
 import { Field } from "../../member/ui";
 import MemberRecordDialog from "../../member/receipt/member-record-dialog";
 import { EventReceipt } from "../../member/receipt/payment-receipt";
@@ -10,11 +11,11 @@ const eventDate = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
 });
 
-function registrationStatus({ status, paid, has_fee }) {
+function registrationStatus({ status, paid, fee }) {
   if (status === "cancelled") return "신청 취소";
   if (status === "waiting") return "대기 신청";
-  if (!has_fee) return "등록 완료";
-  return paid ? "등록 완료 · 입금 확인 완료" : "등록 완료 · 입금 확인 전";
+  if (!fee) return "등록 완료";
+  return paid ? "등록 완료 · 입금 완료" : "등록 완료 · 입금 확인 전";
 }
 
 export default function LookupForm() {
@@ -44,6 +45,13 @@ export default function LookupForm() {
                   <span>{start === end ? start : `${start} ~ ${end}`}</span>
                   <span className="pill">{registrationStatus(registration)}</span>
                 </div>
+                <dl className="conferenceLookupDetails">
+                  {registration.applicant.map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                  ))}
+                  {registration.category && <div><dt>등록 구분</dt><dd>{registration.category}</dd></div>}
+                  <div><dt>등록비</dt><dd>{conferenceFeeLabel(registration.fee)}</dd></div>
+                </dl>
                 {registration.receipt && <div className="conferenceLookupReceipt">
                   <MemberRecordDialog receipt={
                     <EventReceipt member={registration.receipt.payer} payment={registration.receipt.payment}

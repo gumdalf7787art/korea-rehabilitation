@@ -2,13 +2,26 @@
 
 import { Buffer } from "node:buffer";
 import { headers } from "next/headers";
-import { isConferencePhone, normalizeConferencePhone } from "../../../lib/conference-registration";
+import { conferenceFields, isConferencePhone, normalizeConferencePhone } from "../../../lib/conference-registration";
+import { guestRegistrationIdForEvent } from "../../../lib/conference-confirmation";
 import { canIssueEventReceipt, receiptSealKey } from "../../../lib/event-payment";
-import { allowedAttempt, digest, portalEnv } from "../../../lib/portal";
+import { allowedAttempt, currentMember, digest, portalEnv } from "../../../lib/portal";
 
-const resultColumns = `e.title,e.starts_at,e.ends_at,r.status,r.id,r.fee,r.paid_at,r.member_id,
-  json_extract(r.applicant_details,'$.name') AS applicant_name,
-  json_extract(r.applicant_details,'$.organization') AS applicant_organization`;
+const resultColumns = `e.title,e.starts_at,e.ends_at,r.status,r.id,r.event_id,r.fee,r.paid_at,
+  r.member_id,r.applicant_details,r.registration_category`;
+
+function applicantDetails(submitted, canViewFull, name, phone) {
+  return conferenceFields.flatMap(({ key, label }) => {
+    const value = submitted[key] || (key === "name" ? name : key === "phone" ? phone : "");
+    if (typeof value !== "string" || !value.trim()) return [];
+    if (!canViewFull && key === "license") return [[label, "••••" + (value.length > 2 ? value.slice(-2) : "")]];
+    if (!canViewFull && key === "email") {
+      const [local, domain] = value.split("@");
+      return [[label, domain ? local.slice(0, 1) + "••••@" + domain : "••••"]];
+    }
+    return [[label, value]];
+  });
+}
 
 export async function lookupRegistrations(_previous, form) {
   const name = String(form.get("name") || "").trim();
@@ -41,9 +54,18 @@ export async function lookupRegistrations(_previous, form) {
   if (!results.length) {
     return { message: "일치하는 등록 내역을 찾지 못했습니다. 신청할 때 사용한 정보를 확인해 주세요." };
   }
+  const member = await currentMember();
   const registrations = await Promise.all(results.map(async (row) => {
     const { title, starts_at, ends_at, status, fee, paid_at } = row;
-    const registration = { title, starts_at, ends_at, status, paid: Boolean(paid_at), has_fee: fee > 0 };
+    const canViewFull = row.member_id
+      ? row.member_id === member?.id
+      : row.id === await guestRegistrationIdForEvent(row.event_id);
+    const submitted = JSON.parse(row.applicant_details || "{}") ?? {};
+    const registration = {
+      title, starts_at, ends_at, status, paid: Boolean(paid_at), fee,
+      category: row.registration_category,
+      applicant: applicantDetails(submitted, canViewFull, name, phone),
+    };
     if (row.member_id !== null || !canIssueEventReceipt(row)) return registration;
 
     // Keep the internal registration ID out of the printable receipt.
@@ -51,7 +73,7 @@ export async function lookupRegistrations(_previous, form) {
     return {
       ...registration,
       receipt: {
-        payer: { name: row.applicant_name || "—", organization: row.applicant_organization },
+        payer: { name: submitted.name || name, organization: submitted.organization },
         payment: { id: reference, title, fee, paid_at },
       },
     };
