@@ -1,17 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { fields, portalEnv, requireStaff } from "../../lib/portal";
+import { fields, portalEnv, requireMember, requireStaff } from "../../lib/portal";
 import { manageBoardPost, readBoardPost, saveBoardPost } from "../../lib/board-posts";
 import { boardAdminUrl } from "./board-navigation";
-import { publicBoardUrl } from "../../lib/public-boards";
+import { isCommunityBoard, publicBoardUrl } from "../../lib/public-boards";
 
 export async function publicBoardPostChange(board, postId, version, operation, previous, form) {
   form.set("operation", operation);
   return changeBoardPost(board, postId, version, previous, form, true);
 }
 
-const boards = ["notices", "insurance", "gallery", "lecture", "files"];
+const boards = ["notices", "insurance", "gallery", "lecture", "files", "qa", "consult"];
 
 function validSource(source) {
   if (!source) return true;
@@ -23,10 +23,12 @@ function validSource(source) {
 }
 
 export async function submitBoardPost(board, postId, version, _previous, form, publicPage = false) {
-  await requireStaff();
   if (!boards.includes(board)) {
     return { error: "게시판을 확인해 주세요." };
   }
+  const author = publicPage && isCommunityBoard(board) && !postId
+    ? await requireMember(publicBoardUrl(board))
+    : await requireStaff();
   const { DB: db, FILES: files } = await portalEnv();
   const title = fields(form, "title");
   const summary = fields(form, "summary");
@@ -45,7 +47,7 @@ export async function submitBoardPost(board, postId, version, _previous, form, p
   try {
     const saved = await saveBoardPost({
       db, files, board, previous, title, summary, effective, source, published: previous?.published ?? 1,
-      input: JSON.parse(encoded),
+      input: JSON.parse(encoded), author,
     });
     if (!saved) return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
   } catch (error) {

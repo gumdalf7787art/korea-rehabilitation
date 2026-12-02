@@ -228,7 +228,10 @@ export default async function Management({ query: q, tab }) {
         : tab === "boards" ? <BoardManagement db={db} query={q} />
         : tab === "clinics" ? <ClinicAdmin />
         : tab === "files" ? <Files db={db} off={off} kind={kind} params={q} />
-        : <Consultations db={db} off={off} board={board} />}
+        : <>
+          {activeBoard && <BoardPostManager db={db} board={activeBoard} query={q} />}
+          {(!activeBoard || !isBoardComposing(q)) && <Consultations db={db} off={off} board={board} />}
+        </>}
     </div>
   );
 }

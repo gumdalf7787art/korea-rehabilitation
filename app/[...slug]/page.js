@@ -3,9 +3,9 @@ import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-b
 import BoardList, { BoardPrivateBadge } from "../board-list";
 import { BoardPostFooter, BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
-import { boardListHref, boardPostHref, publicBoardForPath, publicBoardPaths } from "../../lib/public-boards";
+import { boardListHref, boardPostHref, isCommunityBoard, publicBoardForPath, publicBoardNames, publicBoardPaths } from "../../lib/public-boards";
 import WritingContent from "@gumdalf7787art/website-writing-module/renderer";
-import { boardMediaBase, getResourceBoardPost, listResourceBoardPosts } from "../../lib/board-posts";
+import { boardMediaBase, communityMediaBase, getCommunityBoardPost, getResourceBoardPost, listResourceBoardPosts } from "../../lib/board-posts";
 import ConferenceContent from "../conference-content";
 import ConferenceApplication from "../conference-application";
 import ConferenceCards from "../conference-cards";
@@ -44,6 +44,8 @@ const index = new Map(
 
 async function resolvePage(slug, includePrivate = false) {
   const path = "/" + slug.join("/");
+  const community = slug.length === 4 && publicBoardForPath(path);
+  if (isCommunityBoard(community)) return getCommunityBoardPost(community, slug[3], includePrivate);
   const status = slug.length === 3 ? (await boardPathVisibility()).get(path) : undefined;
   if (status === "deleted" || (status === "private" && !includePrivate)) return null;
   if (index.has(path)) {
@@ -585,7 +587,8 @@ export default async function ContentPage({ params, searchParams }) {
   const isConferenceArchive = model.group === "행사 기록";
   const parent = isConferenceArchive ? index.get("/education/calendar")
     : slug.length === 3 ? index.get("/" + slug.slice(0, 2).join("/")) : null;
-  const board = slug.length === 3 && boardNames["/" + slug.slice(0, 2).join("/")];
+  const community = isCommunityBoard(managedBoard);
+  const board = community ? publicBoardNames[managedBoard] : slug.length === 3 && boardNames["/" + slug.slice(0, 2).join("/")];
   const isBoardPost = Boolean(board && model.date);
   const links = [...(model.links || [])];
   if (model.source && !isConferenceArchive) links.push({ label: "공식 원문 보기", href: model.source });
@@ -619,7 +622,8 @@ export default async function ContentPage({ params, searchParams }) {
             )}
             {model.legacyHtml && <div className="legacyBody" dangerouslySetInnerHTML={{__html: model.legacyHtml}} />}
             {model.conferenceBlocks && <ConferenceContent blocks={model.conferenceBlocks} />}
-            {model.boardBlocks?.length > 0 && <WritingContent blocks={model.boardBlocks} mediaBaseUrl={boardMediaBase} />}
+            {model.boardBlocks?.length > 0 && <WritingContent blocks={model.boardBlocks}
+              mediaBaseUrl={community ? communityMediaBase : boardMediaBase} />}
             {model.registrationEvent && !model.conferenceBlocks?.length && model.registrationEvent.description && (
               <p>{model.registrationEvent.description}</p>
             )}

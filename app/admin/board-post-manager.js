@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { PenLine } from "lucide-react";
-import { boardMediaBase, boardPostBlocks, boardPostPath, managedBoardPosts, readBoardPost } from "../../lib/board-posts";
+import { boardMediaBase, boardPostBlocks, boardPostPath, communityMediaBase, managedBoardPosts, readBoardPost } from "../../lib/board-posts";
 import { Empty, Field } from "../member/ui";
 import BoardPostForm from "./board-post-form";
 import { boardAdmin, boardAdminUrl } from "./board-navigation";
-import { publicBoardUrl } from "../../lib/public-boards";
+import { isCommunityBoard, publicBoardUrl } from "../../lib/public-boards";
 import { changePublicBoardPost, savePublicBoardPost } from "./board-post-actions";
 
 const per = 25;
@@ -24,7 +24,7 @@ export default async function BoardPostManager({ db, board, query, publicPage = 
       change: changePublicBoardPost.bind(null, board, post?.id, post?.updated_at),
     } : undefined;
     return <BoardPostForm key={post?.id || board} board={board} name={name} post={post} actions={actions}
-      initialBlocks={boardPostBlocks(post)} mediaBaseUrl={boardMediaBase} back={back} />;
+      initialBlocks={boardPostBlocks(post)} mediaBaseUrl={isCommunityBoard(board) ? communityMediaBase : boardMediaBase} back={back} />;
   }
   const q = typeof query.authoredQ === "string" ? query.authoredQ.trim().slice(0, 120) : "";
   const page = Math.min(10000, Math.max(1, parseInt(query.authoredPage, 10) || 1));

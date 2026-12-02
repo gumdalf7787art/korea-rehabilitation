@@ -218,7 +218,7 @@ export default async function Home({ searchParams }) {
         <section className="homeSection homeQa" aria-labelledby="homeQaTitle">
           <div>
             <h2 id="homeQaTitle">Q&amp;A 게시판</h2>
-            <p>의사회 활동과 회원 서비스에 대해 궁금한 점을 남기고 사무국 답변을 확인하세요.</p>
+            <p>의사회 활동과 회원 서비스에 관한 질문을 남기고 게시글을 확인하세요.</p>
           </div>
           <Link href="/member/consult/qa">
             Q&amp;A 게시판 바로가기 <ChevronRight size={17} aria-hidden="true" />

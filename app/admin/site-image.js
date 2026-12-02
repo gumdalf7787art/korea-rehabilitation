@@ -3,8 +3,9 @@ import { currentMember, id, portalEnv } from "../../lib/portal";
 
 const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-export async function uploadWritingImage(request, prefix, limit) {
-  if ((await currentMember())?.role !== "staff" || request.headers.get("origin") !== new URL(request.url).origin) {
+export async function uploadWritingImage(request, prefix, limit, { memberUpload = false } = {}) {
+  const member = await currentMember();
+  if ((!memberUpload && member?.role !== "staff") || !member || request.headers.get("origin") !== new URL(request.url).origin) {
     return Response.json({ error: "이미지를 올릴 권한이 없습니다." }, { status: 403 });
   }
   const tooLarge = () => Response.json({ error: `${limit / (1024 * 1024)}MB 이하의 이미지를 올려 주세요.` }, { status: 413 });
@@ -27,7 +28,10 @@ export async function uploadWritingImage(request, prefix, limit) {
   if (!contentType) return Response.json({ error: "JPG, PNG, WebP 이미지만 올려 주세요." }, { status: 415 });
   const key = id() + "." + extensions[contentType];
   const { FILES } = await portalEnv();
-  await FILES.put(prefix + key, body, { httpMetadata: { contentType } });
+  await FILES.put(prefix + key, body, {
+    httpMetadata: { contentType },
+    ...(memberUpload ? { customMetadata: { owner: member.id } } : {}),
+  });
   return Response.json({ key });
 }
 

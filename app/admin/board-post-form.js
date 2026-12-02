@@ -6,6 +6,7 @@ import WritingEditor from "@gumdalf7787art/website-writing-module/editor";
 import "@gumdalf7787art/website-writing-module/editor.css";
 import { Field } from "../member/ui";
 import { changeBoardPost, submitBoardPost } from "./board-post-actions";
+import { isCommunityBoard } from "../../lib/public-boards";
 
 export default function BoardPostForm({ board, name, post, initialBlocks, mediaBaseUrl, back, actions, imported = false }) {
   const [title, setTitle] = useState(post?.title || "");
@@ -39,6 +40,7 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
     <form action={save} className="stack" aria-busy={pending || uploading} onReset={(event) => event.preventDefault()}>
       <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
       <Field title="제목" name="title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
+      {isCommunityBoard(board) && <p className="muted">게시물은 누구나 볼 수 있습니다. 개인을 식별할 수 있는 정보는 입력하지 마세요.</p>}
       {hasArticleDetails && <Field title="요약 (선택)"><textarea {...detailInput("summary")} rows={2} maxLength={500} /></Field>}
       {board === "gallery" && !imported && <p className="muted">본문의 첫 사진을 게시물 대표 사진으로 사용합니다.</p>}
       <WritingEditor blocks={blocks} title={title} onChange={setBlocks} uploading={uploading} locked={pending}
