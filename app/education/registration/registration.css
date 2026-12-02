@@ -1,0 +1,14 @@
+.conferenceLookupBox form > button { justify-self: start; }
+.conferenceLookupBox details { margin-block: 18px; }
+.conferenceLookupBox details form { margin-top: 10px; }
+.conferenceLookupBox .rows { margin: 0; }
+.conferenceLookupResult,
+.conferenceLookupMember {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.conferenceLookupResult { margin-top: 6px; }
+.conferenceLookupMember { justify-content: space-between; }
+.conferenceLookupMember p { margin: 0; }

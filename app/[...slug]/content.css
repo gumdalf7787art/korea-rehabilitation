@@ -99,6 +99,10 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.conferenceContentTitle h1 {
+  text-align: center;
+  font-weight: 750;
+}
 .contentTitle p {
   font-size: clamp(1rem, 1.65vw, 1.22rem);
   line-height: 1.75;

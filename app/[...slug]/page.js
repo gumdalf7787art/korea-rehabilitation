@@ -552,9 +552,10 @@ export default async function ContentPage({ params, searchParams }) {
     <main className={isBoardPost ? "contentPage boardPost" : "contentPage"}>
       <div className="contentFrame">
         <Breadcrumbs section={isConferenceArchive ? null : section} model={model} parent={parent} />
-        {isBoardPost ? <BoardPostTitle model={model} board={board} /> : <header className="contentTitle">
+        {isBoardPost ? <BoardPostTitle model={model} board={board} /> : <header
+          className={model.registrationEvent || isConferenceArchive ? "contentTitle conferenceContentTitle" : "contentTitle"}>
           <h1>{model.title}</h1>
-          {!isConferenceArchive && <p>{model.description}</p>}
+          {!isConferenceArchive && !model.registrationEvent && <p>{model.description}</p>}
         </header>}
         {slug.length === 1 && section ? (
           <Overview section={section} />
@@ -574,6 +575,9 @@ export default async function ContentPage({ params, searchParams }) {
             )}
             {model.legacyHtml && <div className="legacyBody" dangerouslySetInnerHTML={{__html: model.legacyHtml}} />}
             {model.conferenceBlocks && <ConferenceContent blocks={model.conferenceBlocks} />}
+            {model.registrationEvent && !model.conferenceBlocks?.length && model.registrationEvent.description && (
+              <p>{model.registrationEvent.description}</p>
+            )}
             {model.paragraphs?.map((p, i) => (
               <p key={i}>{p}</p>
             ))}

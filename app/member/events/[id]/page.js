@@ -42,7 +42,7 @@ export default async function Event({ params, searchParams }) {
             ? "대기 접수"
             : "접수 중";
   return (
-    <Frame title={event.title} description={event.location}>
+    <Frame title={event.title} description={event.location} className="conferenceMemberDetail">
       <section className="box">
         <span className="pill">{status}</span>
         <dl>
@@ -70,7 +70,6 @@ export default async function Event({ params, searchParams }) {
       </section>
       <ConferenceApplication event={event} note={(await searchParams).note} />
       <div className="actions">
-        <Link href="/member">내 등록 확인</Link>
         <Link href={"/member/documents?event=" + encodeURIComponent(id)}>
           행사 자료
         </Link>

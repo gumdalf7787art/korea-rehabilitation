@@ -1,6 +1,6 @@
-export function Frame({ title, description, narrow = false, children }) {
+export function Frame({ title, description, narrow = false, className = "", children }) {
   return (
-    <article className={"portal" + (narrow ? " narrow" : "")}>
+    <article className={["portal", narrow && "narrow", className].filter(Boolean).join(" ")}>
       <h1>{title}</h1>
       {description && <p className="intro">{description}</p>}
       {children}
@@ -35,7 +35,6 @@ const notes = {
   registered: "신청 결과를 아래에서 확인해 주세요.",
   eventChanged: "행사 등록 정보가 변경됐습니다. 최신 항목과 등록비를 확인한 뒤 다시 신청해 주세요.",
   eventApplication: "등록 구분을 선택하고 필수 항목과 연락처 형식을 확인해 주세요.",
-  guestNotFound: "이 학술대회의 신청 내역을 찾지 못했습니다. 등록 확인 코드를 확인해 주세요.",
   cancelled: "신청을 취소했습니다.",
   unavailable:
     "현재 상태에서 요청을 처리할 수 없습니다. 아래의 신청 상태를 확인해 주세요.",

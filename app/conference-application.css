@@ -66,5 +66,16 @@
 .conferenceCode code { overflow-wrap: anywhere; }
 .conferenceCode button { justify-self: start; }
 .conferenceCode span:empty { display: none; }
-.conferenceGuestLookup { margin-top: 20px; }
-.conferenceGuestLookup form { margin-top: 10px; max-width: 480px; }
+.conferenceLookupAction { margin-block: 14px; }
+.portal .conferenceLookupAction a.action {
+  display: flex;
+  min-height: 50px;
+  justify-content: center;
+  border: 1px solid #075e73;
+  background: #075e73;
+  color: #fff;
+}
+.portal .conferenceLookupAction a.action:hover { background: #064a5b; }
+.portal.conferenceMemberDetail > h1,
+.portal.conferenceMemberDetail > .intro { text-align: center; }
+.portal.conferenceMemberDetail > h1 { font-weight: 750; }

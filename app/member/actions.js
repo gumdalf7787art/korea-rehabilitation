@@ -245,18 +245,6 @@ async function rememberConferenceGuest(eventId, code) {
   await rememberGuestRegistration(eventId, code, requestHeaders.get("origin")?.startsWith("https://") ?? true);
 }
 
-export async function confirmGuestConference(form) {
-  const eventId = fields(form, "event");
-  const path = conferenceDest(form, eventId);
-  const code = fields(form, "confirmation_code").toLowerCase();
-  const { DB } = await portalEnv();
-  const ip = (await headers()).get("cf-connecting-ip") || "local";
-  if (!(await allowedAttempt(DB, "guest-conference-lookup", ip, 15))) conferenceNote(path, "rate");
-  if (!guestCodePattern.test(code) || !(await guestRegistration(DB, eventId, code))) conferenceNote(path, "guestNotFound");
-  await rememberConferenceGuest(eventId, code);
-  conferenceNote(path, "guestFound");
-}
-
 export async function enroll(form) {
   const eventId = fields(form, "event");
   const path = conferenceDest(form, eventId);
