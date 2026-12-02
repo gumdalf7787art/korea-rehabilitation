@@ -2,11 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { articles, galleryPosts } from "../../lib/content";
 import { hiddenBoardPaths } from "../../lib/site-management";
+import { importedBoardEdits } from "../../lib/imported-board-edits";
+import { legacyPostPage } from "../../lib/legacy-board-store";
+import { boardMediaBase, boardPostBlocks, prepareBoardContent } from "../../lib/board-posts";
 import { getMedicalNews } from "../../lib/medical-news";
-import { fields, portalEnv, requireStaff, withNote } from "../../lib/portal";
+import { fields, portalEnv, requireStaff, timestamp, withNote } from "../../lib/portal";
 import { Empty, Field, Note } from "../member/ui";
 import { boardAdminUrl } from "./board-navigation";
 import BoardPostManager, { isBoardComposing } from "./board-post-manager";
+import BoardPostForm from "./board-post-form";
 import { managementUrl } from "./management-url";
 
 const boards = {
@@ -42,13 +46,69 @@ async function toggleImported(form) {
   const board = fields(form, "board");
   const path = fields(form, "path");
   const q = fields(form, "q").slice(0, 120);
-  const match = Object.hasOwn(boards, board) && (await importedPosts(DB, board)).find((row) => row.path === path);
+  const match = board === "medical" && (await importedPosts(DB, board)).find((row) => row.path === path);
   if (!match) withNote(managementUrl("boards"), "missing");
   const statement = form.has("show")
     ? "DELETE FROM hidden_board_posts WHERE path=?"
     : "INSERT OR IGNORE INTO hidden_board_posts(path) VALUES(?)";
   await DB.batch([path, ...(match.aliases || [])].map((key) => DB.prepare(statement).bind(key)));
   withNote(managementUrl("boards", { board, q, p: fields(form, "p") }), "saved");
+}
+
+async function findImported(db, board, path) {
+  if (!["notices", "insurance", "gallery"].includes(board)) return null;
+  const [rows, deleted] = await Promise.all([
+    importedPosts(db, board),
+    db.prepare("SELECT 1 FROM hidden_board_posts WHERE path=? AND deleted=1").bind(path).first(),
+  ]);
+  return deleted ? null : rows.find((row) => row.path === path);
+}
+
+async function saveImported(board, path, version, _previous, form) {
+  "use server";
+  await requireStaff();
+  const { DB, FILES } = await portalEnv();
+  const match = await findImported(DB, board, path);
+  const title = fields(form, "title");
+  const content = fields(form, "blocks");
+  if (!match || !title || title.length > 200 || content.length > 750000) {
+    return { error: "게시물과 제목을 확인해 주세요." };
+  }
+  try {
+    const { blocks, body } = await prepareBoardContent(FILES, JSON.parse(content), true);
+    const result = await DB.prepare(
+      `INSERT INTO imported_board_edits(path,aliases,requires_membership,title,body,content_blocks,updated_at)
+       SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM hidden_board_posts WHERE path=? AND deleted=1)
+         AND (? IS NULL OR EXISTS(SELECT 1 FROM imported_board_edits WHERE path=? AND updated_at=?))
+       ON CONFLICT(path) DO UPDATE SET title=excluded.title,body=excluded.body,
+         content_blocks=excluded.content_blocks,updated_at=excluded.updated_at WHERE imported_board_edits.updated_at=?`
+    ).bind(path, JSON.stringify(match.aliases || []), Number(Boolean(match.uid)), title, body,
+      JSON.stringify(blocks), timestamp(), path, version, path, version, version).run();
+    if (!result.meta.changes) return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
+  } catch (error) {
+    return { error: error instanceof SyntaxError ? "본문 형식을 확인해 주세요." : error.message };
+  }
+  redirect(boardAdminUrl(board, { note: "saved" }));
+}
+
+async function changeImported(board, path, _previous, form) {
+  "use server";
+  await requireStaff();
+  const { DB } = await portalEnv();
+  const match = await findImported(DB, board, path);
+  const operation = fields(form, "operation");
+  if (!match || !["hide", "publish", "delete"].includes(operation)) {
+    return { error: "게시물과 작업을 확인해 주세요." };
+  }
+  const keys = [path, ...(match.aliases || [])];
+  const statements = operation === "publish"
+    ? keys.map((key) => DB.prepare("DELETE FROM hidden_board_posts WHERE path=? AND deleted=0").bind(key))
+    : keys.map((key) => DB.prepare(
+      "INSERT INTO hidden_board_posts(path,deleted) VALUES(?,?) ON CONFLICT(path) DO UPDATE SET deleted=max(deleted,excluded.deleted)"
+    ).bind(key, Number(operation === "delete")));
+  if (operation === "delete") statements.push(DB.prepare("DELETE FROM imported_board_edits WHERE path=?").bind(path));
+  await DB.batch(statements);
+  redirect(boardAdminUrl(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
 }
 
 export default async function BoardManagement({ db, query }) {
@@ -59,10 +119,34 @@ export default async function BoardManagement({ db, query }) {
     redirect(boardAdminUrl(board, id ? { edit: id } : { write: "1" }));
   }
   const board = managedImportedBoard(query.board);
+  if (board !== "medical" && typeof query.imported === "string") {
+    const path = query.imported;
+    const [match, edits, hidden] = await Promise.all([findImported(db, board, path), importedBoardEdits(), hiddenBoardPaths()]);
+    const back = boardAdminUrl(board);
+    if (!match) return <section className="box"><Empty>게시물을 찾을 수 없습니다.</Empty><Link href={back}>목록으로</Link></section>;
+    const original = match.uid
+      ? legacyPostPage(await db.prepare("SELECT * FROM legacy_board_posts WHERE board=? AND uid=?").bind(board, match.uid).first())
+      : match;
+    const edit = edits.get(path);
+    const post = { title: edit?.title || original.title, published: !hidden.has(path) };
+    const initialBlocks = boardPostBlocks({
+      content_blocks: edit?.content_blocks,
+      body: original.paragraphs?.join("\n") || (!match.uid && board !== "gallery" ? original.description : ""),
+    });
+    return <BoardPostForm key={path} board={board} name={boards[board].title}
+      {...{ post, initialBlocks, back }} mediaBaseUrl={boardMediaBase}
+      importedActions={{ save: saveImported.bind(null, board, path, edit?.updated_at ?? null), change: changeImported.bind(null, board, path) }} />;
+  }
   const composing = board !== "medical" && isBoardComposing(query);
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 120) : "";
-  const [rows, hidden] = composing ? [[], new Set()] : await Promise.all([importedPosts(db, board), hiddenBoardPaths()]);
-  const found = rows.filter(({ title }) => title.toLowerCase().includes(q.toLowerCase()));
+  const [rows, hidden, edits, deleted] = composing ? [[], new Set(), new Map(), { results: [] }] : await Promise.all([
+    importedPosts(db, board), hiddenBoardPaths(), importedBoardEdits(),
+    db.prepare("SELECT path FROM hidden_board_posts WHERE deleted=1").all(),
+  ]);
+  const deletedPaths = new Set(deleted.results.map(({ path }) => path));
+  const found = rows.filter(({ path }) => !deletedPaths.has(path))
+    .map((row) => ({ ...row, title: edits.get(row.path)?.title || row.title }))
+    .filter(({ title }) => title.toLowerCase().includes(q.toLowerCase()));
   const page = Math.min(Math.max(1, Math.ceil(found.length / 25)), Math.max(1, parseInt(query.p, 10) || 1));
   return <>
     <Note code={query.note} />
@@ -80,16 +164,16 @@ export default async function BoardManagement({ db, query }) {
         <li key={row.path}>
           <div>
             {hidden.has(row.path) ? <strong>{row.title}</strong> : <Link href={row.path}>{row.title}</Link>}
-            <p className="muted">{row.date} · {hidden.has(row.path) ? "숨김" : "표시"}</p>
+            <p className="muted">{row.date} · {hidden.has(row.path) ? "비공개" : "공개"}</p>
           </div>
-          <form action={toggleImported}>
+          {board === "medical" ? <form action={toggleImported}>
             <input type="hidden" name="board" value={board} />
             <input type="hidden" name="path" value={row.path} />
             <input type="hidden" name="q" value={q} />
             <input type="hidden" name="p" value={page} />
             {hidden.has(row.path) && <input type="hidden" name="show" value="1" />}
             <button className="secondary">{hidden.has(row.path) ? "다시 표시" : "숨기기"}</button>
-          </form>
+          </form> : <div className="actions"><Link className="secondary" href={boardAdminUrl(board, { imported: row.path })}>편집</Link></div>}
         </li>
       ))}</ul> : <Empty>표시할 게시물이 없습니다.</Empty>}
       {(page > 1 || found.length > page * 25) && <nav className="actions" aria-label="이관 게시물 페이지">

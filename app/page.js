@@ -14,6 +14,7 @@ import { ChevronRight } from "lucide-react";
 import { articles, archiveEvents, galleryPosts } from "../lib/content";
 import { portalEnv } from "../lib/portal";
 import { listLegacyBoard } from "../lib/legacy-board-store";
+import { applyImportedBoardEdit, importedBoardEdits } from "../lib/imported-board-edits";
 import { activeBanners, hiddenBoardPaths, publicGallery } from "../lib/site-management";
 import { siteName, siteUrl, description, medicalNewsPage } from "../lib/site";
 export const metadata = { alternates: { canonical: "/" } };
@@ -36,7 +37,7 @@ async function readHome() {
   return { event, posts: [...notices.results, ...insurance.results], events: events.results };
 }
 
-function recentNews(posts, events, legacyGroups, gallery, hidden) {
+function recentNews(posts, events, legacyGroups, gallery, hidden, edits) {
   const sources = new Set(legacyGroups.flatMap(([, rows]) => rows.map((row) => row.source)));
   const entries = [
     ...posts.map((post) => ({
@@ -58,7 +59,7 @@ function recentNews(posts, events, legacyGroups, gallery, hidden) {
       date: row.date,
       image: row.images[0],
     }))),
-    ...[...articles, ...archiveEvents, ...gallery]
+    ...[...articles.map((post) => applyImportedBoardEdit(post, edits)), ...archiveEvents, ...gallery]
       .filter((row) => !hidden.has(row.path) && !sources.has(row.source))
       .map((row) => ({
         href: row.path,
@@ -116,13 +117,13 @@ export default async function Home({ searchParams }) {
       permanentRedirect(previousMenus[query.c]);
     }
   }
-  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, headlines, banners, gallery, hidden] = await Promise.all([
+  const [{ event, posts, events }, videos, legacyNotices, legacyInsurance, headlines, banners, gallery, hidden, edits] = await Promise.all([
     readHome(), getChannelVideos(), listLegacyBoard("notices"), listLegacyBoard("insurance"),
-    getMedicalNews(), activeBanners(), publicGallery(), hiddenBoardPaths(),
+    getMedicalNews(), activeBanners(), publicGallery(), hiddenBoardPaths(), importedBoardEdits(),
   ]);
   const newsItems = recentNews(posts, events, [
     ["notices", legacyNotices], ["insurance", legacyInsurance],
-  ], gallery, hidden);
+  ], gallery, hidden, edits);
   const isOpen =
     event &&
     event.opens_at <= new Date().toISOString() &&

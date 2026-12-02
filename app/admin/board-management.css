@@ -17,6 +17,10 @@
 .boardAdminUpload form { margin-top: 14px; }
 .boardPostCompose form { min-width: 0; }
 .boardPostCompose form > p { margin-block: 0; }
+.boardPostStatus { display: grid; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.boardPostStatus strong { margin-left: 6px; }
+.portal .boardPostStatus .boardPostDelete { color: #a92535; background: #fff; border-color: #e8bcc4; }
+.portal .boardPostStatus .boardPostDelete:hover { background: #fff1f3; }
 .boardPostCompose .writing-editor { min-width: 0; }
 .portal .boardPostCompose .writing-editor button:disabled { cursor: not-allowed; }
 @media (max-width: 700px) {

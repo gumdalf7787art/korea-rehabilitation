@@ -1,4 +1,5 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
+import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
 import BoardList from "../board-list";
 import WritingContent from "@gumdalf7787art/website-writing-module/renderer";
 import { boardMediaBase, getResourceBoardPost, listResourceBoardPosts } from "../../lib/board-posts";
@@ -41,7 +42,10 @@ const index = new Map(
 async function resolvePage(slug) {
   const path = "/" + slug.join("/");
   if (slug.length === 3 && (await hiddenBoardPaths()).has(path)) return null;
-  if (index.has(path)) return index.get(path);
+  if (index.has(path)) {
+    const original = index.get(path);
+    return slug.length === 3 ? applyImportedBoardEdit(original, await importedBoardEdits()) : original;
+  }
   if (slug.length === 3 && path.startsWith("/news/gallery/")) return getGalleryPost(slug[2]);
   if (slug.length === 3 && path.startsWith("/education/library/")) return getResourceBoardPost("lecture", slug[2]);
   if (slug.length === 3 && path.startsWith("/member/documents/")) return getResourceBoardPost("files", slug[2]);
@@ -236,7 +240,7 @@ async function Listing({ model, q, page, searchType }) {
           />
         </>
       );
-    const [dbArticles, events, files, gallery, hidden, lectures, documents] = await Promise.all([
+    const [dbArticles, events, files, gallery, hidden, lectures, documents, edits] = await Promise.all([
       listArticles("", q),
       listEvents(q),
       listPublicFiles("", q),
@@ -244,8 +248,15 @@ async function Listing({ model, q, page, searchType }) {
       hiddenBoardPaths(),
       listResourceBoardPosts("lecture", q),
       listResourceBoardPosts("files", q),
+      importedBoardEdits(),
     ]);
-    const staticResults = searchContent(q).filter(({ path }) => !path.startsWith("/news/gallery/") && !hidden.has(path));
+    const searchable = ({ path }) => !path.startsWith("/news/gallery/") && !hidden.has(path);
+    const editedStatic = publicPages.filter((page) => edits.has(page.path) && searchable(page))
+      .map((page) => applyImportedBoardEdit(page, edits));
+    const staticResults = [
+      ...searchContent(q).filter((page) => searchable(page) && !edits.has(page.path)),
+      ...filter(editedStatic, q),
+    ];
     rows = [...dbArticles, ...events, ...files, ...staticResults, ...filter(gallery, q), ...lectures, ...documents];
     const kinds = [
       [
@@ -329,8 +340,9 @@ async function Listing({ model, q, page, searchType }) {
       view === "policy" ? [] : listArticles(section, q),
       view === "insurance" ? listPublicFiles("insurance", q) : [],
     ]);
-    const hidden = await hiddenBoardPaths();
-    rows = [...newArticles, ...files, ...filter(archive, q).filter(({ path }) => !hidden.has(path))].sort(byDate);
+    const [hidden, edits] = await Promise.all([hiddenBoardPaths(), importedBoardEdits()]);
+    const staticPosts = archive.filter(({ path }) => !hidden.has(path)).map((post) => applyImportedBoardEdit(post, edits));
+    rows = [...newArticles, ...files, ...filter(staticPosts, q)].sort(byDate);
   } else if (view === "lecture" || view === "form") {
     const [files, posts] = await Promise.all([listPublicFiles(view, q), view === "lecture" ? listResourceBoardPosts("lecture", q) : []]);
     rows = [...files, ...posts].sort(byDate);
@@ -392,10 +404,11 @@ async function Overview({ section }) {
   const children = childPages(section.slug);
   let feature;
   if (section.slug === "news" || section.slug === "insurance") {
-    const hidden = await hiddenBoardPaths();
+    const [hidden, edits] = await Promise.all([hiddenBoardPaths(), importedBoardEdits()]);
     const rows = [
       ...(await listArticles(section.slug)),
-      ...articles.filter((a) => a.path.startsWith("/" + section.slug + "/") && !hidden.has(a.path)),
+      ...articles.filter((a) => a.path.startsWith("/" + section.slug + "/") && !hidden.has(a.path))
+        .map((post) => applyImportedBoardEdit(post, edits)),
     ].sort(byDate);
     feature = {
       title: section.slug === "news" ? "최근 소식" : "보험 자료",

@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { fields, portalEnv, requireStaff } from "../../lib/portal";
-import { readBoardPost, saveBoardPost } from "../../lib/board-posts";
+import { manageBoardPost, readBoardPost, saveBoardPost } from "../../lib/board-posts";
 import { boardAdminUrl } from "./board-navigation";
+
+const boards = ["notices", "insurance", "gallery", "lecture", "files"];
 
 function validSource(source) {
   if (!source) return true;
@@ -16,7 +18,7 @@ function validSource(source) {
 
 export async function submitBoardPost(board, postId, version, _previous, form) {
   await requireStaff();
-  if (!["notices", "insurance", "gallery", "lecture", "files"].includes(board)) {
+  if (!boards.includes(board)) {
     return { error: "게시판을 확인해 주세요." };
   }
   const { DB: db, FILES: files } = await portalEnv();
@@ -36,7 +38,7 @@ export async function submitBoardPost(board, postId, version, _previous, form) {
   }
   try {
     const saved = await saveBoardPost({
-      db, files, board, previous, title, summary, effective, source, published: Number(form.has("publish")),
+      db, files, board, previous, title, summary, effective, source, published: previous?.published ?? 1,
       input: JSON.parse(encoded),
     });
     if (!saved) return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
@@ -44,4 +46,17 @@ export async function submitBoardPost(board, postId, version, _previous, form) {
     return { error: error instanceof SyntaxError ? "본문 형식을 확인해 주세요." : error.message };
   }
   redirect(boardAdminUrl(board, { note: "saved" }));
+}
+
+export async function changeBoardPost(board, postId, version, _previous, form) {
+  await requireStaff();
+  const operation = fields(form, "operation");
+  if (!boards.includes(board) || !postId || !["hide", "publish", "delete"].includes(operation)) {
+    return { error: "게시물과 작업을 확인해 주세요." };
+  }
+  const { DB } = await portalEnv();
+  if (!await manageBoardPost(DB, board, postId, version, operation)) {
+    return { error: "다른 변경사항이 저장됐습니다. 최신 게시물을 열어 다시 수정해 주세요." };
+  }
+  redirect(boardAdminUrl(board, { note: operation === "delete" ? "board-deleted" : "saved" }));
 }

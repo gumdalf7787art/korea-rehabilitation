@@ -1,5 +1,6 @@
 import { noticeImagePattern } from "@gumdalf7787art/website-writing-module/content";
 import { currentMember, portalEnv } from "../../../../lib/portal";
+import { mayReadLegacyBoards } from "../../../../lib/legacy-board-store";
 
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const missing = () => new Response(null, { status: 404, headers });
@@ -21,7 +22,15 @@ export async function GET(_request, { params }) {
        ))
      ) LIMIT 1`
   ).bind(key).first();
-  if (!publicPhoto && (await currentMember())?.role !== "staff") return missing();
+  if (!publicPhoto && (await currentMember())?.role !== "staff") {
+    const importedPhoto = await DB.prepare(
+      `SELECT e.requires_membership FROM imported_board_edits e, json_each(e.content_blocks) b
+       WHERE json_extract(b.value,'$.type')='image' AND json_extract(b.value,'$.key')=?
+       AND NOT EXISTS(SELECT 1 FROM hidden_board_posts h WHERE h.path=e.path)
+       ORDER BY e.requires_membership LIMIT 1`
+    ).bind(key).first();
+    if (!importedPhoto || (importedPhoto.requires_membership && !await mayReadLegacyBoards())) return missing();
+  }
   const object = await FILES.get("board-media/" + key);
   if (!object) return missing();
   return new Response(object.body, { headers: { ...headers, "Content-Type": object.httpMetadata.contentType } });

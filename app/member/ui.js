@@ -41,6 +41,7 @@ const notes = {
   approval: "정회원 전용 서비스입니다.",
   sent: "문의를 접수했습니다.",
   saved: "저장했습니다.",
+  "board-deleted": "게시물을 삭제했습니다.",
   stale: "다른 변경사항이 먼저 저장됐습니다. 최신 내용을 확인한 뒤 다시 저장해 주세요.",
   siteImage: "2MB 이하의 PNG, JPG 또는 WebP 이미지를 확인해 주세요.",
   profileUpdated: "회원 정보를 수정했습니다.",

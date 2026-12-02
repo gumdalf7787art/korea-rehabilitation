@@ -40,10 +40,10 @@ export default async function BoardPostManager({ db, board, query }) {
     </form>
     {rows.length ? <ul className="rows boardAdminRows">{rows.slice(0, per).map((post) => (
       <li key={post.id}>
-        <div><strong>{post.title}</strong><p className="muted">{post.updated_at.slice(0, 10)} · {post.published ? "공개" : "초안"}</p></div>
+        <div><strong>{post.title}</strong><p className="muted">{post.updated_at.slice(0, 10)} · {post.published ? "공개" : "비공개"}</p></div>
         <div className="actions">
           {Boolean(post.published) && <Link href={boardPostPath(board, post.id)}>열기</Link>}
-          <Link href={boardAdminUrl(board, { edit: post.id })}>수정</Link>
+          <Link className="secondary" href={boardAdminUrl(board, { edit: post.id })}>편집</Link>
         </div>
       </li>
     ))}</ul> : <Empty>{q ? "검색 조건에 맞는 게시물이 없습니다." : "작성한 게시물이 없습니다."}</Empty>}
