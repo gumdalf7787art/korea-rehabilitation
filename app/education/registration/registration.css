@@ -10,5 +10,6 @@
   gap: 8px 14px;
 }
 .conferenceLookupResult { margin-top: 6px; }
+.conferenceLookupReceipt { margin-top: 10px; }
 .conferenceLookupMember { justify-content: space-between; }
 .conferenceLookupMember p { margin: 0; }

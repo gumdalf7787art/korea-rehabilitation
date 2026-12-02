@@ -1,5 +1,5 @@
 import { currentMember, portalEnv } from "../../../../../../lib/portal";
-import { getEventPayment } from "../../../../../../lib/event-payment";
+import { getEventPayment, receiptSealKey } from "../../../../../../lib/event-payment";
 
 const headers = {
   "Cache-Control": "private, no-store",
@@ -17,7 +17,7 @@ export async function GET(_request, { params }) {
     : await getEventPayment(DB, id, member.id);
   if (!payment) return new Response(null, { status: 404, headers });
 
-  const seal = await FILES.get(payment.is_test ? "private/brand/kpa-seal-test.png" : "private/brand/kpa-seal.png");
+  const seal = await FILES.get(receiptSealKey(payment.is_test));
   if (!seal) return new Response(null, { status: 404, headers });
   return new Response(seal.body, { headers: { ...headers, "Content-Type": "image/png" } });
 }

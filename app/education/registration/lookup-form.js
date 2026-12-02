@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { Field } from "../../member/ui";
+import MemberRecordDialog from "../../member/receipt/member-record-dialog";
+import { EventReceipt } from "../../member/receipt/payment-receipt";
 import { lookupRegistrations } from "./actions";
 
 const eventDate = new Intl.DateTimeFormat("ko-KR", {
@@ -50,6 +52,12 @@ export default function LookupForm() {
                   <span>{start === end ? start : `${start} ~ ${end}`}</span>
                   <span className="pill">{registrationStatus(registration)}</span>
                 </div>
+                {registration.receipt && <div className="conferenceLookupReceipt">
+                  <MemberRecordDialog receipt={
+                    <EventReceipt member={registration.receipt.payer} payment={registration.receipt.payment}
+                      guest sealSrc={result.sealSrc} />
+                  } />
+                </div>}
               </li>;
             })}
           </ul>
