@@ -5,6 +5,7 @@ import { BoardPublicNote, BoardWriteButton, PublicBoardEditor } from "../../../b
 import { currentMember, requireMember } from "../../../../lib/portal";
 import { listCommunityBoardPosts } from "../../../../lib/board-posts";
 import { publicBoardNames, publicBoardUrl } from "../../../../lib/public-boards";
+import LegalIntroduction from "../legal-introduction";
 import "../../../[...slug]/content.css";
 
 const boardKey = (route) => route === "insurance" ? "consult" : route;
@@ -29,6 +30,7 @@ export default async function MemberBoard({ params, searchParams }) {
       <header className="contentTitle"><h1>{publicBoardNames[board]}</h1></header>
       <div className="contentBody">
         {composing ? <PublicBoardEditor board={board} query={{ write: query.write, edit: staff ? query.edit : undefined }} /> : <>
+          {board === "consult" && <LegalIntroduction />}
           {member && <BoardPublicNote code={query.note} />}
           {member && <BoardWriteButton board={board} />}
           <BoardList path={path} rows={rows} q={q} type={query.type} page={Math.max(1, parseInt(query.p, 10) || 1)} />

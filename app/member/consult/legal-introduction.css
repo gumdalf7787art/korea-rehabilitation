@@ -1,0 +1,88 @@
+.legalIntroduction {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-areas: "guide portrait" "profile portrait";
+  align-items: start;
+  column-gap: clamp(16px, 2.5vw, 42px);
+  padding: clamp(26px, 4vw, 54px) clamp(22px, 4vw, 58px) 0;
+  margin-block: 0 30px;
+  overflow: hidden;
+  border-radius: 16px;
+  color: #fff;
+  background: radial-gradient(ellipse at 100% 70%, #496c91 0%, transparent 54%),
+    linear-gradient(118deg, #101d35 6%, #122947 64%, #294b70 100%);
+}
+.legalIntroductionGuide { grid-area: guide; }
+.legalIntroductionGuide h2, .legalIntroductionProfile h3 {
+  margin: 0;
+  color: #fff;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.legalIntroductionGuide h2 { font-size: clamp(25px, 3vw, 41px); letter-spacing: -.035em; }
+.legalIntroductionGuide ol {
+  margin: 20px 0 26px;
+  padding-inline-start: 1.4em;
+  color: #e2ecf8;
+  font-size: 15px;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.legalIntroductionGuide li + li { margin-top: 4px; }
+.legalIntroductionGuide li::marker { color: #b4d0ef; font-weight: 700; }
+.legalIntroductionProfile {
+  grid-area: profile;
+  padding-inline-start: clamp(14px, 2vw, 23px);
+  margin-bottom: clamp(28px, 4vw, 52px);
+  border-inline-start: 2px solid #9dbfe1;
+}
+.legalIntroductionProfile h3 { font-size: clamp(21px, 2vw, 28px); }
+.legalIntroductionProfile ul { list-style: none; margin: 14px 0 0; padding: 0; }
+.legalIntroductionProfile li {
+  display: grid;
+  grid-template-columns: minmax(115px, 7.7em) minmax(0, 1fr);
+  gap: 4px 12px;
+  margin-top: 5px;
+  color: #e2ecf8;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.legalIntroductionProfile li span:first-child { color: #b8d4ef; font-variant-numeric: tabular-nums; }
+.legalIntroductionPortrait {
+  position: relative;
+  grid-area: portrait;
+  display: grid;
+  place-items: end center;
+  align-self: end;
+  margin: 0;
+}
+.legalIntroductionPortrait::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 17% 0 auto;
+  aspect-ratio: 1;
+  border: 1px solid rgb(188 216 247 / 26%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 20px rgb(188 216 247 / 8%), 0 0 0 41px rgb(188 216 247 / 5%);
+}
+.legalIntroductionPortrait img { display: block; width: 100%; height: auto; max-height: 570px; object-fit: contain; object-position: bottom; }
+
+@media (max-width: 740px) {
+  .legalIntroduction {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "guide" "portrait" "profile";
+    background: radial-gradient(ellipse at 64% 51%, #355b81 0%, transparent 54%), linear-gradient(150deg, #101d35, #122947);
+  }
+  .legalIntroductionPortrait { width: min(100%, 240px); justify-self: center; }
+  .legalIntroductionPortrait img { max-height: 330px; }
+  .legalIntroductionProfile { margin-top: 24px; }
+}
+@media (max-width: 390px) {
+  .legalIntroductionProfile li { grid-template-columns: 1fr; gap: 0; margin-top: 8px; }
+}
