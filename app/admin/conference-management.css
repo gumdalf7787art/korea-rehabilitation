@@ -63,7 +63,16 @@
   align-items: end;
   gap: 8px;
 }
-.conferenceRosterFilters { margin-bottom: 10px; }
+.conferenceRosterToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.conferenceRosterToolbar .conferenceRosterFilters { margin: 0; }
+.portal .conferenceRosterDownload { gap: 7px; }
 .conferenceRosterFilters [aria-current="page"] { font-weight: 750; }
 .conferenceRosterBadges { display: flex; flex-wrap: wrap; gap: 4px; }
 .portal .conferenceRosterUnpaid { color: #9b2436; background: #faeaed; }

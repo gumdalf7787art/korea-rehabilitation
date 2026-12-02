@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, ChevronRight, MessageSquare, Users } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, ChevronRight, Download, MessageSquare, Users } from "lucide-react";
 import { dateKR, money, timestamp } from "../../lib/portal";
 import {
   conferenceRosterPageSize as per, getConferenceRoster, getConferenceTrend,
@@ -160,10 +160,17 @@ async function ConferenceRoster({ db, event, now, query, off, unpaid }) {
   return (
     <section className="box" aria-labelledby="conference-roster-title">
       <h3 id="conference-roster-title">등록 명부</h3>
-      <nav className="actions conferenceRosterFilters" aria-label="명부 필터">
-        <Link href={url(params)} aria-current={!unpaid ? "page" : undefined}>전체 신청</Link>
-        <Link href={url({ ...params, filter: "unpaid" })} aria-current={unpaid ? "page" : undefined}>미납만 보기</Link>
-      </nav>
+      <div className="conferenceRosterToolbar">
+        <nav className="actions conferenceRosterFilters" aria-label="명부 필터">
+          <Link href={url(params)} aria-current={!unpaid ? "page" : undefined}>전체 신청</Link>
+          <Link href={url({ ...params, filter: "unpaid" })} aria-current={unpaid ? "page" : undefined}>미납만 보기</Link>
+        </nav>
+        <a className="action conferenceRosterDownload"
+          href={`/api/admin/conferences/${encodeURIComponent(event.id)}/roster?view=${unpaid ? "unpaid" : "all"}`}
+          download>
+          <Download size={16} aria-hidden="true" /> {unpaid ? "미납 명부 엑셀 다운로드" : "전체 명부 엑셀 다운로드"}
+        </a>
+      </div>
       <form action="/member" className="conferenceRosterSearch">
         <input type="hidden" name="view" value="manage" />
         <input type="hidden" name="tab" value="events" />
