@@ -11,9 +11,12 @@ export async function GET(_request, { params }) {
   const member = await currentMember();
   if (member?.role !== "staff") {
     const access = await DB.prepare(
-      `SELECT max(p.board='consult') AS legal, max(p.board='consult' AND p.author_id=?1) AS legal_owner,
+      `WITH attachments AS (
+         SELECT post_id FROM community_board_media WHERE image_key=?2
+         UNION SELECT post_id FROM community_reply_media WHERE image_key=?2
+       ) SELECT max(p.board='consult') AS legal, max(p.board='consult' AND p.author_id=?1) AS legal_owner,
        max(p.board='qa' AND p.published=1) AS public_qa
-       FROM community_board_media m JOIN community_board_posts p ON p.id=m.post_id WHERE m.image_key=?2`
+       FROM attachments m JOIN community_board_posts p ON p.id=m.post_id`
     ).bind(member?.id ?? null, key).first();
     if (access.legal) {
       if (!access.legal_owner) return missing();

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { CornerDownRight, LockKeyhole } from "lucide-react";
 import { dateKR } from "../../../lib/portal";
-import { Field, Note } from "../ui";
-import { completeLegalReply, saveLegalReply } from "./legal-reply-actions";
+import WritingContent from "@gumdalf7787art/website-writing-module/renderer";
+import { communityMediaBase } from "../../../lib/board-posts";
+import { Note } from "../ui";
+import { completeLegalReply } from "./legal-reply-actions";
+import ReplyEditor from "./reply-editor";
 import "./legal-reply.css";
 
 export function LegalPostAccess({ path, signedIn }) {
@@ -13,25 +16,20 @@ export function LegalPostAccess({ path, signedIn }) {
   </section>;
 }
 
-export function LegalReply({ post, staff, note }) {
+export function CommunityReply({ board, postId, reply, legal, staff, note }) {
   return <section className="legalReply portal" aria-labelledby="legalReplyHeading">
     <h2 id="legalReplyHeading">답변</h2>
     {staff && <Note code={note} />}
-    {post.reply ? <div className="legalReplyEntry">
+    {reply ? <div className="legalReplyEntry">
       <CornerDownRight size={19} aria-hidden="true" />
       <div>
-        <div className="legalReplyMeta"><strong>관리자 답변</strong><time dateTime={post.repliedAt}>{dateKR(post.repliedAt)}</time></div>
-        <p>{post.reply}</p>
+        <div className="legalReplyMeta"><strong>관리자 답변</strong><time dateTime={reply.updatedAt}>{dateKR(reply.updatedAt)}</time></div>
+        <WritingContent blocks={reply.blocks} mediaBaseUrl={communityMediaBase} />
       </div>
     </div> : <p className="muted">등록된 답변이 없습니다.</p>}
     {staff && <>
-      <form action={saveLegalReply.bind(null, post.id)} className="stack legalReplyForm">
-        <Field title={post.reply ? "답변 수정" : "답변 작성"}>
-          <textarea name="reply" defaultValue={post.reply || ""} maxLength={5000} rows={5} required />
-        </Field>
-        <div className="actions"><button type="submit">{post.reply ? "답변 수정 저장" : "답변 등록"}</button></div>
-      </form>
-      {post.reply && !post.answered && <form action={completeLegalReply.bind(null, post.id)} className="actions legalReplyComplete">
+      <ReplyEditor key={reply?.updatedAt || postId} board={board} postId={postId} reply={reply} mediaBaseUrl={communityMediaBase} />
+      {reply && legal && !legal.answered && <form action={completeLegalReply.bind(null, postId)} className="actions legalReplyComplete">
         <button type="submit" className="secondary">답변 완료</button>
       </form>}
     </>}

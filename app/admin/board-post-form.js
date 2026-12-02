@@ -7,6 +7,7 @@ import "@gumdalf7787art/website-writing-module/editor.css";
 import { Field } from "../member/ui";
 import { changeBoardPost, submitBoardPost } from "./board-post-actions";
 import { isCommunityBoard } from "../../lib/public-boards";
+import { uploadEditorImage } from "../writing-image-upload";
 
 export default function BoardPostForm({ board, name, post, initialBlocks, mediaBaseUrl, back, actions, imported = false }) {
   const [title, setTitle] = useState(post?.title || "");
@@ -25,13 +26,7 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
     onChange: (event) => setDetails({ ...details, [name]: event.target.value }),
   });
 
-  async function uploadImage(file) {
-    const uploadUrl = board === "consult" ? mediaBaseUrl + "?board=consult" : mediaBaseUrl;
-    const response = await fetch(uploadUrl, { method: "POST", body: file }).catch(() => null);
-    const data = await response?.json().catch(() => null);
-    if (!response?.ok || !data?.key) throw new Error(data?.error || "이미지를 올리지 못했습니다. 다시 시도해 주세요.");
-    return { key: data.key };
-  }
+  const uploadUrl = board === "consult" ? mediaBaseUrl + "?board=consult" : mediaBaseUrl;
 
   return <section className="box boardPostCompose">
     <div className="boardAdminHeading">
@@ -47,7 +42,7 @@ export default function BoardPostForm({ board, name, post, initialBlocks, mediaB
       {hasArticleDetails && <Field title="요약 (선택)"><textarea {...detailInput("summary")} rows={2} maxLength={500} /></Field>}
       {board === "gallery" && !imported && <p className="muted">본문의 첫 사진을 게시물 대표 사진으로 사용합니다.</p>}
       <WritingEditor blocks={blocks} title={title} onChange={setBlocks} uploading={uploading} locked={pending}
-        setUploading={setUploading} uploadImage={uploadImage} mediaBaseUrl={mediaBaseUrl} />
+        setUploading={setUploading} uploadImage={uploadEditorImage.bind(null, uploadUrl)} mediaBaseUrl={mediaBaseUrl} />
       {hasArticleDetails && <div className="pair">
         <Field title="시행일 (선택)" {...detailInput("effective")} type="date" />
         <Field title="원문 주소 (선택)" {...detailInput("source")} type="url" maxLength={1800} />

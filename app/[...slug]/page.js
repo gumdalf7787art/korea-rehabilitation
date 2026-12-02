@@ -1,7 +1,7 @@
 import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
 import BoardList, { BoardAnswerStatus, BoardPrivateBadge } from "../board-list";
-import { LegalPostAccess, LegalReply } from "../member/consult/legal-reply";
+import { CommunityReply, LegalPostAccess } from "../member/consult/legal-reply";
 import { BoardPostFooter, BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
 import { boardListHref, boardPostHref, isCommunityBoard, publicBoardForPath, publicBoardNames, publicBoardPaths } from "../../lib/public-boards";
@@ -679,7 +679,8 @@ export default async function ContentPage({ params, searchParams }) {
               <ConferenceApplication event={model.registrationEvent} note={query.note} publicPage />
             </div>}
             {model.path === "/news/gallery" && <Gallery q={q} page={page} staff={staff} />}
-            {model.legal && <LegalReply post={model.legal} staff={staff} note={query.note} />}
+            {community && <CommunityReply board={managedBoard} postId={slug[3]} reply={model.reply}
+              legal={model.legal} staff={staff} note={query.note} />}
             {isBoardPost && <BoardPostFooter post={model} list={query.list} staff={staff} />}
             </>}
           </div>

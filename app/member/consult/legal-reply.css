@@ -6,8 +6,11 @@
 .legalReplyEntry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
 .legalReplyMeta { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .legalReplyMeta time { color: var(--muted); font-size: 13px; }
+.legalReplyEntry .notice-rich-content { margin-top: 8px; min-width: 0; }
+.legalReplyEntry > div { min-width: 0; }
 .legalReplyEntry p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .legalReplyForm, .legalReplyComplete { margin-top: 15px; }
+.legalReplyForm h3 { margin: 0; }
 .legalReplyForm .actions, .legalReplyComplete { justify-content: flex-end; }
 .boardAnswerStatus { display: inline-block; padding: 3px 7px; border-radius: 5px; background: #f2f4f7; color: #4a576c; white-space: nowrap; font-size: 12px; font-weight: 700; }
 .boardList .boardAnswerStatus { margin-inline-start: 6px; }
