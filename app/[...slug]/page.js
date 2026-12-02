@@ -76,7 +76,7 @@ export async function generateMetadata({ params, searchParams }) {
   if (!page) return { robots: { index: false, follow: false } };
   const query = await searchParams;
   const robots = {
-    index: !page.membersOnly && page.path !== "/search" && !query.q && !query.p,
+    index: !page.membersOnly && page.path !== "/search" && !query.q && !query.p && !query.conference,
     follow: true,
   };
   return {
@@ -100,9 +100,13 @@ function QueryForm({
   q,
   label = "검색어",
   placeholder = "제목 또는 키워드",
+  filters = {},
 }) {
   return (
     <form role="search" method="get" action={path} className="contentSearch">
+      {Object.entries(filters).filter(([, value]) => value).map(([name, value]) =>
+        <input key={name} type="hidden" name={name} value={value} />
+      )}
       <label>
         <span className="contentVisuallyHidden">{label}</span>
         <input
@@ -114,7 +118,7 @@ function QueryForm({
         />
       </label>
       <button type="submit">검색</button>
-      {q && <Link href={path}>초기화</Link>}
+      {q && <Link href={boardListHref(path, filters)}>초기화</Link>}
     </form>
   );
 }
@@ -191,7 +195,7 @@ const filter = (rows, q) =>
   );
 const byDate = (a, b) => (b.date || "").localeCompare(a.date || "");
 
-async function Listing({ model, q, page, searchType, staffBoard, member }) {
+async function Listing({ model, q, page, searchType, staffBoard, member, lectureFilters }) {
   const { view, path } = model;
   if (view === "clinics") {
     const clinics = await listClinics(q);
@@ -359,7 +363,7 @@ async function Listing({ model, q, page, searchType, staffBoard, member }) {
       .filter(Boolean).map((post) => applyImportedBoardEdit(post, edits));
     rows = [...newArticles, ...files, ...filter(staticPosts, q)].sort(byDate);
   } else if (view === "lecture") {
-    return <LectureListing path={path} q={q} page={page} searchType={searchType} member={member} />;
+    return <LectureListing path={path} q={q} page={page} searchType={searchType} member={member} filters={lectureFilters} />;
   } else if (view === "form") {
     rows = await listPublicFiles("form", q);
     if (!q) empty = "공개 서식이 없습니다. 정회원 자료실에서 이용 가능한 서식을 확인하세요.";
@@ -385,16 +389,60 @@ async function Listing({ model, q, page, searchType, staffBoard, member }) {
   );
 }
 
-async function LectureListing({ path, q, page, searchType, member }) {
+function lectureConference(title) {
+  const match = /^\[([^\]\r\n]+)\](?:\s*_\s*([A-Z])\s*룸\s*_)?/i.exec(title);
+  if (!match?.[1].includes("학술대회")) return {};
+  const conference = match[1].replace(/\s+/g, " ").replace(/\s*학술대회/, " 학술대회").trim();
+  if (conference.length > 100) return {};
+  return { conference, room: match[2]?.toUpperCase() };
+}
+
+async function LectureListing({ path, q, page, searchType, member, filters }) {
   const staff = member?.role === "staff";
-  const [files, posts] = await Promise.all([listLectureFiles(q, member), listResourceBoardPosts("lecture", q, staff)]);
-  const rows = [...files, ...posts].filter(({ title }) => searchType !== "title" || matchesQuery(title, q)).sort(byDate);
+  const loadRows = async (keyword) => {
+    const [files, posts] = await Promise.all([listLectureFiles(keyword, member), listResourceBoardPosts("lecture", keyword, staff)]);
+    return [...files, ...posts].sort(byDate).map((row) => ({ ...row, ...lectureConference(row.title) }));
+  };
+  const results = loadRows(q);
+  const [matching, catalog] = await Promise.all([results, q ? loadRows("") : results]);
+  const conferences = new Map();
+  for (const { conference, room } of catalog) {
+    if (!conference) continue;
+    if (!conferences.has(conference)) conferences.set(conference, new Set());
+    if (room) conferences.get(conference).add(room);
+  }
+  const conference = conferences.has(filters.conference) ? filters.conference : "";
+  const rooms = conferences.get(conference) ?? new Set();
+  const room = rooms.has(filters.room) ? filters.room : "";
+  const type = searchType === "title" ? searchType : undefined;
+  const rows = matching.filter((row) =>
+    (!conference || row.conference === conference) &&
+    (!room || row.room === room) &&
+    (!type || matchesQuery(row.title, q)),
+  );
   const perPage = 12;
   const pages = Math.max(1, Math.ceil(rows.length / perPage));
   const current = Math.min(page, pages);
-  const href = (p) => boardListHref(path, { q, type: searchType, p });
+  const href = (p) => boardListHref(path, { q, type, p, conference, room });
   return <>
-    <QueryForm path={path} q={q} label="학술동영상 검색" placeholder="강의 제목 또는 강사명" />
+    {conferences.size > 0 && <div className="lectureFilters">
+      <nav className="lectureFilterRow" aria-label="학술대회 선택">
+        <Link href={boardListHref(path, { q, type })} scroll={false} aria-current={!conference ? "true" : undefined}>전체 학술대회</Link>
+        {[...conferences.keys()].map((name) =>
+          <Link key={name} href={boardListHref(path, { q, type, conference: name })} scroll={false}
+            aria-current={conference === name ? "true" : undefined}>{name}</Link>
+        )}
+      </nav>
+      {rooms.size > 0 && <nav className="lectureFilterRow lectureFilterRooms" aria-label="강의실 선택">
+        <Link href={boardListHref(path, { q, type, conference })} scroll={false} aria-current={!room ? "true" : undefined}>전체</Link>
+        {[...rooms].sort().map((name) =>
+          <Link key={name} href={boardListHref(path, { q, type, conference, room: name })} scroll={false}
+            aria-current={room === name ? "true" : undefined}>{name}룸</Link>
+        )}
+      </nav>}
+    </div>}
+    <QueryForm path={path} q={q} label="학술동영상 검색" placeholder="강의 제목 또는 강사명"
+      filters={{ type, conference, room }} />
     {rows.length ? <LectureCards rows={rows.slice((current - 1) * perPage, current * perPage)}
       listHref={href(current)} signedIn={Boolean(member)} staff={staff} />
       : <p className="contentEmpty">{q ? "검색 결과가 없습니다." : "등록된 학술동영상이 없습니다."}</p>}
@@ -689,6 +737,7 @@ export default async function ContentPage({ params, searchParams }) {
                 q={q}
                 page={page}
                 searchType={query.type}
+                lectureFilters={{ conference: query.conference, room: query.room }}
                 staffBoard={staffBoard}
                 member={member}
               />

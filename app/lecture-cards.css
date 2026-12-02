@@ -1,3 +1,33 @@
+.lectureFilters {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.lectureFilterRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.lectureFilterRooms { padding-top: 12px; border-top: 1px solid var(--line); }
+.lectureFilterRow a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 6px 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--brand-deep);
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.lectureFilterRow a:hover { background: var(--brand-tint); }
+.lectureFilterRow a[aria-current="true"] {
+  border-color: var(--brand-deep);
+  background: var(--brand-deep);
+  color: white;
+}
 .lectureCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); margin: 24px 0; }
 .lectureCards article { min-width: 0; }
 .lectureCard {

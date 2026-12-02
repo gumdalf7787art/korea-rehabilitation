@@ -64,7 +64,7 @@ export default function LectureCards({ rows, listHref, signedIn, staff }) {
         {selected.locked ? <div className="lectureDialogAccess">
           <LockKeyhole aria-hidden="true" />
           <p>이 학술대회 영상은 정회원이 재생할 수 있습니다.</p>
-          <Link href={signedIn ? "/member?view=dues" : "/member/login?next=/education/library"}>
+          <Link href={signedIn ? "/member?view=dues" : "/member/login?" + new URLSearchParams({ next: listHref })}>
             {signedIn ? "연회비 납부 내역" : "로그인"}
           </Link>
         </div> : <div className="lectureDialogVideo">
