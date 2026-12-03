@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Field } from "./ui";
-import { decideApproval, deleteApproval, editApproval, saveApprovalTeam, submitApproval } from "./approval-actions";
+import { decideApproval, editApproval, saveApprovalTeam, submitApproval } from "./approval-actions";
 
 const keepDraft = (event) => event.preventDefault();
 
@@ -207,16 +207,37 @@ export function ApprovalEditForm({ document, backHref, cancelHref }) {
 
 export function ApprovalDeleteForm({ documentId, backHref }) {
   const [confirming, setConfirming] = useState(false);
-  const [state, action, pending] = useActionState(deleteApproval.bind(null, documentId, backHref), null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function confirmDelete(event) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/internal-approvals/documents/${documentId}`, { method: "DELETE" });
+      if (response.status === 204) {
+        window.location.replace(backHref + "&approvalNote=deleted");
+        return;
+      }
+      const data = await response.json().catch(() => null);
+      setError(data?.error || "삭제 결과를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } catch {
+      setError("연결이 끊겨 삭제 결과를 확인하지 못했습니다. 다시 시도해 주세요.");
+    }
+    setPending(false);
+  }
+
   if (!confirming) return <div className="actions">
     <button type="button" className="secondary approvalReject" onClick={() => setConfirming(true)}>삭제</button>
   </div>;
-  return <form action={action} className="stack">
+  return <form onSubmit={confirmDelete} className="stack" aria-busy={pending}>
     <p className="approvalError" role="status">이 문서를 삭제하시겠습니까?</p>
-    <ErrorText state={state} />
+    {error && <p className="approvalError" role="alert">{error}</p>}
     <div className="actions">
       <button type="submit" className="secondary approvalReject" disabled={pending}>{pending ? "삭제 중…" : "삭제 확인"}</button>
-      <button type="button" className="secondary" disabled={pending} onClick={() => setConfirming(false)}>취소</button>
+      <button type="button" className="secondary" disabled={pending} onClick={() => { setError(""); setConfirming(false); }}>취소</button>
     </div>
   </form>;
 }

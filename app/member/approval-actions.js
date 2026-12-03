@@ -132,12 +132,3 @@ export async function editApproval(documentId, backHref, originalTitle, original
   if (!changed.meta.changes) return result("문서가 변경됐습니다. 화면을 새로 열어 다시 시도해 주세요.");
   redirect(listDestination(backHref) + "&document=" + documentId + "&approvalNote=edited");
 }
-
-export async function deleteApproval(documentId, backHref) {
-  const target = await manageableDocument(documentId);
-  if (!target) return result("이 문서를 삭제할 수 없습니다.");
-  const changed = await target.DB.prepare("UPDATE approval_documents SET deleted_at=? WHERE id=? AND deleted_at IS NULL")
-    .bind(timestamp(), documentId).run();
-  if (!changed.meta.changes) return result("문서를 찾을 수 없습니다.");
-  redirect(listDestination(backHref) + "&approvalNote=deleted");
-}
