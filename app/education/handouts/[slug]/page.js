@@ -26,7 +26,10 @@ export default async function EventHandoutsPage({ params }) {
     description={event.event_date ? `개최일 ${event.event_date.replaceAll("-", ". ")}` : undefined}>
     <div className="handoutNav">
       <Link href={page.path}>← 강의안 목록</Link>
-      <a href={`/api/conference-handouts/${slug}/qr`} download>이 페이지 QR 코드 받기</a>
+      <div className="actions">
+        <a href={`/api/conference-handouts/${slug}/qr?format=png`} download>이 페이지 QR 코드 받기 (PNG)</a>
+        <a href={`/api/conference-handouts/${slug}/qr`} download>인쇄용 SVG</a>
+      </div>
     </div>
     {!files.length && <Empty>등록된 강의안이 없습니다.</Empty>}
     {Object.entries(handoutCategories).filter(([category]) => byCategory.has(category)).map(([category, label]) =>

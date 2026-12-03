@@ -27,6 +27,8 @@
 .handoutAdminList { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .handoutAdminList li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .handoutAdmin .handoutError { color: #a32432; }
+.handoutUploadProgress { display: flex; align-items: center; gap: 12px; }
+.handoutUploadProgress progress { flex: 1; accent-color: var(--handout-navy); }
 @media (max-width: 540px) {
   .handoutGroup { padding: 16px; }
   .handoutAdmin .handoutQr { grid-template-columns: 1fr; }

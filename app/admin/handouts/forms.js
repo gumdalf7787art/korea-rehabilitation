@@ -23,8 +23,23 @@ export function CreateHandoutForm({ seasons, year }) {
   </form>;
 }
 
-export function UploadHandoutForm({ slug, categories, limit, nextPosition }) {
+async function uploadStep(endpoint, query, body, retry = true) {
+  const url = `${endpoint}?${new URLSearchParams(query)}`;
+  try {
+    const response = await fetch(url, { method: "POST", body });
+    if (retry && response.status >= 500) return uploadStep(endpoint, query, body, false);
+    const data = await response.json();
+    if (response.ok) return data;
+    throw new Error(data.error || "PDF 전송을 완료하지 못했습니다.");
+  } catch (error) {
+    if (retry && error instanceof TypeError) return uploadStep(endpoint, query, body, false);
+    throw error;
+  }
+}
+
+export function UploadHandoutForm({ slug, categories, limit, partSize, nextPosition, replacement }) {
   const [pending, setPending] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
 
   async function upload(event) {
@@ -34,36 +49,52 @@ export function UploadHandoutForm({ slug, categories, limit, nextPosition }) {
     const form = new FormData(event.currentTarget);
     const file = form.get("file");
     if (!file.size || file.size > limit || !file.name.toLowerCase().endsWith(".pdf")) {
-      setError("85MB 이하의 PDF 파일을 선택해 주세요.");
+      setError("1GB 이하의 PDF 파일을 선택해 주세요.");
       return;
     }
     form.delete("file");
     setPending(true);
+    setProgress(0);
+    const endpoint = `/api/admin/handouts/${slug}`;
+    let session;
+    let completing = false;
     try {
-      const response = await fetch(`/api/admin/handouts/${slug}?${new URLSearchParams(form)}`, {
-        method: "POST", body: file, headers: { "Content-Type": "application/pdf" },
-      });
-      const data = await response.json();
-      if (response.ok && data.saved) {
-        window.location.replace(`/admin/handouts?event=${slug}&notice=uploaded`);
-        return;
+      session = await uploadStep(endpoint, { action: "start", size: file.size, replace: replacement?.id || "" }, undefined, false);
+      const parts = [];
+      for (let offset = 0; offset < file.size; offset += partSize) {
+        const end = Math.min(file.size, offset + partSize);
+        parts.push(await uploadStep(endpoint, { action: "part", ...session, part: parts.length + 1 }, file.slice(offset, end)));
+        setProgress(Math.floor(end / file.size * 100));
       }
-      setError(data.error || "자료를 올리지 못했습니다. 다시 시도해 주세요.");
-    } catch {
-      setError("저장 결과를 확인하지 못했습니다. 자료 목록을 확인한 뒤 다시 시도해 주세요.");
+      completing = true;
+      await uploadStep(endpoint, { action: "complete", ...session }, JSON.stringify({ parts, details: Object.fromEntries(form) }));
+      window.location.replace(`/admin/handouts?event=${slug}&notice=${replacement ? "replaced" : "uploaded"}`);
+      return;
+    } catch (failure) {
+      if (session && !completing) await uploadStep(endpoint, { action: "abort", ...session }, undefined, false).catch(() => {});
+      setError(failure instanceof TypeError ? "연결이 끊겼습니다. 자료 목록을 확인한 뒤 다시 시도해 주세요." : failure.message);
     }
     setPending(false);
   }
 
   return <form className="stack" onSubmit={upload} aria-busy={pending}>
+    {replacement ? <p>교체할 자료 <strong>{replacement.title}</strong></p> : <>
     <Field title="자료 제목" name="title" maxLength={150} placeholder="예: A룸 세션 1" required />
     <div className="pair">
       <Field title="자료 구분"><select name="category">{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
       <Field title="표시 순서" name="position" type="number" min={0} max={9999} defaultValue={nextPosition} required />
     </div>
     <Field title="자료 안내 (선택)"><textarea name="description" rows={3} maxLength={1500} /></Field>
-    <Field title="PDF 파일 (최대 85MB)" name="file" type="file" accept=".pdf,application/pdf" required />
+    </>}
+    <Field title="PDF 파일 (최대 1GB)" name="file" type="file" accept=".pdf,application/pdf" required />
+    {pending && <div className="handoutUploadProgress">
+      <progress max="100" value={progress} aria-label="PDF 업로드 진행률" />
+      <span role="status">{progress === 100 ? "파일 저장 중…" : `${progress}%`}</span>
+    </div>}
     {error && <p className="handoutError" role="alert">{error}</p>}
-    <div className="actions"><button disabled={pending}>{pending ? "PDF 업로드 중…" : "PDF 추가"}</button></div>
+    <div className="actions">
+      <button disabled={pending}>{pending ? "PDF 업로드 중…" : replacement ? "PDF 교체" : "PDF 추가"}</button>
+      {replacement && !pending && <a className="action secondary" href={`/admin/handouts?event=${slug}#handout-upload`}>취소</a>}
+    </div>
   </form>;
 }
