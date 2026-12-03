@@ -95,17 +95,27 @@ export function ApprovalCompletionNotice({ shared }) {
   useEffect(() => { notice.current?.focus(); }, []);
   return <div ref={notice} tabIndex={-1} className="notice approvalCompletion" role="status">
     <strong>{shared ? "문서를 총무팀에 공유했습니다." : "문서 상신이 완료되었습니다."}</strong>
-    {!shared && <p>아래에서 결재권자와 진행 상태를 확인할 수 있습니다.</p>}
+    {!shared && <p>결재권자와 진행 상태를 확인할 수 있습니다.</p>}
   </div>;
 }
 
 export function ApprovalSubmissionForm({ documentId }) {
   const [state, action, pending] = useActionState(submitApproval, null);
+  const [kind, setKind] = useState("");
   const [attachmentError, setAttachmentError] = useState("");
   const feedback = useRef(null);
   useEffect(() => { if (state?.error) feedback.current?.focus(); }, [state]);
   return <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
     <input type="hidden" name="documentId" value={documentId} />
+    <fieldset className="approvalKinds">
+      <legend>문서 유형</legend>
+      <div>
+        <label><input type="radio" name="documentKind" value="review" checked={kind === "review"} onChange={() => setKind("review")} required />
+          <span><strong>결재 문서</strong><small>결재권자에게 결재를 요청합니다.</small></span></label>
+        <label><input type="radio" name="documentKind" value="shared" checked={kind === "shared"} onChange={() => setKind("shared")} />
+          <span><strong>공유 문서</strong><small>총무팀과 최고관리자를 위한 열람용 문서입니다.</small></span></label>
+      </div>
+    </fieldset>
     <Field title="문서 제목" name="title" maxLength={180} required />
     <Field title="내용"><textarea name="body" rows={9} maxLength={12000} required /></Field>
     <Field title="첨부 파일" name="attachments" type="file" multiple
@@ -117,20 +127,37 @@ export function ApprovalSubmissionForm({ documentId }) {
       }} />
     <span className="muted">PDF·한글·오피스 문서·이미지 등 최대 5개, 합계 8MB</span>
     {attachmentError && <p className="approvalError" role="alert">{attachmentError}</p>}
-    <div className="actions"><button disabled={pending || Boolean(attachmentError)}>{pending ? "저장 중…" : "문서 올리기"}</button></div>
+    <div className="actions"><button disabled={pending || Boolean(attachmentError)}>{pending ? "저장 중…" : kind === "shared" ? "문서 공유" : kind === "review" ? "결재 요청" : "문서 올리기"}</button></div>
     {state?.error && <div ref={feedback} tabIndex={-1} className="notice approvalSubmissionFeedback"><ErrorText state={state} /></div>}
   </form>;
 }
 
-export function ApprovalDecisionForm({ documentId }) {
-  const [state, action, pending] = useActionState(decideApproval.bind(null, documentId), null);
-  return <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
-    <Field title="결재 의견 (반려 시 필수)"><textarea name="decisionNote" rows={3} maxLength={2000} /></Field>
-    <ErrorText state={state} />
-    <div className="actions">
-      <button name="operation" value="approved" disabled={pending}>결재 확인</button>
-      <button name="operation" value="rejected" className="secondary approvalReject" disabled={pending}>반려</button>
-    </div>
+export function ApprovalDecisionForm({ documentId, backHref, steps, mayDecide }) {
+  const [state, action, pending] = useActionState(decideApproval.bind(null, documentId, backHref), null);
+  const [selected, setSelected] = useState(false);
+  return <form action={action} onReset={keepDraft} className="approvalDecision" aria-label="결재 진행" aria-busy={pending}>
+    <h3>결재권자</h3>
+    <ul className="approvalSteps">{steps.map((step) => <li key={step.position}>
+      <label>
+        <input type="checkbox" name={step.mine ? "myStep" : undefined} value="confirmed"
+          disabled={!mayDecide || !step.mine || pending}
+          checked={step.status === "approved" || (step.mine && mayDecide && selected)}
+          onChange={(event) => setSelected(event.target.checked)} />
+        <span><strong>{step.name}{step.mine && " (나)"}</strong><small>{step.role}{step.date && ` · ${step.date}`}</small></span>
+      </label>
+      <span className="approvalBadge" data-status={step.status}>{step.statusLabel}</span>
+      {step.note && <p className="approvalStepNote">{step.note}</p>}
+    </li>)}</ul>
+    {mayDecide && <>
+      <details><summary>결재 의견 (반려 시 필수)</summary>
+        <textarea aria-label="결재 의견" name="decisionNote" rows={3} maxLength={2000} />
+      </details>
+      <ErrorText state={state} />
+      <div className="actions">
+        <button name="operation" value="approved" disabled={!selected || pending}>결재</button>
+        <button name="operation" value="rejected" className="secondary approvalReject" disabled={!selected || pending}>반려</button>
+      </div>
+    </>}
   </form>;
 }
 

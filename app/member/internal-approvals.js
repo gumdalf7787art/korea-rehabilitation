@@ -104,34 +104,28 @@ async function ApprovalDetail({ db, member, access, documentId, backHref, submit
     db.prepare("SELECT id,name,size FROM approval_attachments WHERE document_id=? ORDER BY name,id").bind(doc.id).all(),
   ]);
   const shared = doc.status === "pending" && !steps.length;
-  const mayDecide = access.review && doc.author_id !== member.id && doc.status === "pending"
+  const mayDecide = access.review && doc.status === "pending"
     && steps.some((step) => step.member_id === member.id && step.status === "pending");
+  const reviewers = steps.map((step) => ({
+    position: step.position, mine: step.member_id === member.id, name: step.member_name, role: step.role_label,
+    status: step.status, note: step.note, date: step.decided_at ? dateKR(step.decided_at) : "",
+    statusLabel: step.status === "approved" ? "승인" : step.status === "rejected" ? "반려" : doc.status === "rejected" ? "미진행" : "미결재",
+  }));
   return <>
     <section className="box stack">
       {submitted && doc.author_id === member.id && <ApprovalCompletionNotice shared={shared} />}
       <div className="approvalDetailHeading"><h2>{doc.title}</h2><StateBadge status={shared ? "shared" : doc.status} /></div>
-      <p className="muted">{doc.author_label} {doc.author_name} · 상신 {dateKR(doc.submitted_at)}
+      <p className="muted approvalDocumentMeta">{doc.author_label} {doc.author_name} · {shared ? "공유" : "상신"} {dateKR(doc.submitted_at)}
         {doc.decided_at && " · 처리 " + dateKR(doc.decided_at)}</p>
-    </section>
-    {!!steps.length && <section className="box stack">
-      <h2>결재 라인 및 진행 상황</h2>
-      <ul className="approvalSteps">{steps.map((step) => <li key={step.position}>
-        <div><strong>{step.role_label} · {step.member_name}</strong>
-          {step.decided_at && <span className="muted"> · {dateKR(step.decided_at)}</span>}</div>
-        <StateBadge status={step.status}>
-          {step.status === "approved" ? "승인" : step.status === "rejected" ? "반려"
-            : doc.status === "rejected" ? "미진행" : "미결재"}
-        </StateBadge>
-        {step.note && <p className="approvalStepNote">{step.note}</p>}
-      </li>)}</ul>
-      {mayDecide && <ApprovalDecisionForm documentId={doc.id} />}
-    </section>}
-    <section className="box stack">
-      <h2>문서 내용</h2>
-      <div className="approvalBody">{doc.body}</div>
-      {files.length > 0 && <div>
+      <div className="approvalDocumentContent" data-review={reviewers.length > 0}>
+        {reviewers.length > 0 && <aside className="approvalReviewPanel">
+          <ApprovalDecisionForm key={doc.id} documentId={doc.id} backHref={backHref} steps={reviewers} mayDecide={mayDecide} />
+        </aside>}
+        <div className="approvalBody">{doc.body}</div>
+      </div>
+      {files.length > 0 && <div className="approvalFiles">
         <h3>첨부 파일</h3>
-        <ul className="rows approvalAttachments">{files.map((file) => <li key={file.id}>
+        <ul className="approvalAttachments">{files.map((file) => <li key={file.id}>
           <a href={"/api/internal-approvals/attachments/" + file.id}>{file.name}</a>
           <span className="muted">{(file.size / 1024).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} KB</span>
         </li>)}</ul>

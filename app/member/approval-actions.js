@@ -38,18 +38,21 @@ export async function submitApproval(_state, form) {
   const documentId = fields(form, "documentId");
   const title = fields(form, "title");
   const body = fields(form, "body");
+  const kind = fields(form, "documentKind");
   if (!approvalIdPattern.test(documentId) || !title || title.length > 180 || !body || body.length > 12000) {
     return result("문서 제목과 내용을 확인해 주세요.");
   }
   const duplicate = await DB.prepare("SELECT author_id FROM approval_documents WHERE id=?").bind(documentId).first();
   if (duplicate?.author_id === member.id) redirect(submittedDetails(documentId));
   if (duplicate) return result("상신 화면을 다시 열어 주세요.");
+  if (!["review", "shared"].includes(kind)) return result("문서 유형을 선택해 주세요.");
   const files = form.getAll("attachments").filter((file) => file && typeof file === "object" && file.size > 0);
   if (files.length > 5 || files.reduce((sum, file) => sum + file.size, 0) > approvalLimit
     || files.some((file) => file.name.length > 180 || !allowedExtensions.test(file.name) || /[\u0000-\u001f\u007f]/.test(file.name))) {
     return result("첨부는 문서 또는 이미지 최대 5개, 합계 8MB까지 가능합니다.");
   }
-  const reviewers = await approvalTeamMembers(DB, settings.members.filter((role) => role.reviewer && role.memberId !== member.id));
+  const reviewers = kind === "review" ? await approvalTeamMembers(DB, settings.members.filter((role) => role.reviewer)) : [];
+  if (kind === "review" && !reviewers.length) return result("결재 문서를 올리려면 총무팀 권한 설정에서 결재권자를 지정해 주세요.");
   const uploads = [];
   try {
     for (const file of files) {
@@ -86,23 +89,24 @@ export async function submitApproval(_state, form) {
   redirect(submittedDetails(documentId));
 }
 
-export async function decideApproval(documentId, _state, form) {
+export async function decideApproval(documentId, backHref, _state, form) {
   const member = await currentMember();
   const operation = fields(form, "operation");
   const note = fields(form, "decisionNote");
   if (!member || !approvalIdPattern.test(documentId) || !["approved", "rejected"].includes(operation)) {
     return result("결재 요청을 확인해 주세요.");
   }
+  if (fields(form, "myStep") !== "confirmed") return result("본인의 결재 항목을 체크해 주세요.");
   if (note.length > 2000 || (operation === "rejected" && !note)) return result("반려할 때는 사유를 입력해 주세요.");
   const { DB } = await portalEnv();
   const change = await DB.prepare(`UPDATE approval_steps SET status=?3,note=?4,decided_at=?5
     WHERE document_id=?1 AND member_id=?2 AND status='pending'
-      AND EXISTS(SELECT 1 FROM approval_documents WHERE id=?1 AND status='pending' AND author_id<>?2 AND deleted_at IS NULL)
+      AND EXISTS(SELECT 1 FROM approval_documents WHERE id=?1 AND status='pending' AND deleted_at IS NULL)
       AND EXISTS(SELECT 1 FROM approval_team_settings s,json_each(s.members_json) a WHERE s.id=1
         AND json_extract(a.value,'$.memberId')=?2 AND json_extract(a.value,'$.reviewer')=1)`)
     .bind(documentId, member.id, operation, note, timestamp()).run();
   if (!change.meta.changes) return result("이미 처리했거나 현재 결재할 수 없는 문서입니다.");
-  redirect(details(documentId) + "&approvalNote=decided");
+  redirect(listDestination(backHref) + "&document=" + documentId + "&approvalNote=decided");
 }
 
 async function manageableDocument(documentId) {

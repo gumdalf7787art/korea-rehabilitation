@@ -63,7 +63,7 @@
   gap: 6px;
   color: var(--ink);
 }
-.portal input:not([type="checkbox"]),
+.portal input:not([type="checkbox"], [type="radio"]),
 .portal textarea,
 .portal select {
   font: inherit;
