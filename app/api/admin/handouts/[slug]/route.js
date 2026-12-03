@@ -1,5 +1,5 @@
 import { currentMember, id, portalEnv } from "../../../../../lib/portal";
-import { handoutCategories, handoutFileLimit, handoutPartSize, handoutSlug, readHandoutEvent } from "../../../../../lib/conference-handouts";
+import { handoutCategories, handoutDownloadName, handoutFileLimit, handoutPartSize, handoutSlug, readHandoutEvent } from "../../../../../lib/conference-handouts";
 
 const fail = (error, status = 400) => Response.json({ error }, { status });
 const badUpload = () => fail("PDF 파일 또는 업로드 정보를 확인해 주세요.");
@@ -96,7 +96,7 @@ export async function POST(request, { params }) {
     } else {
       const meta = fileDetails(data.details);
       if (!meta) return fail("자료 제목과 구분을 확인해 주세요.");
-      const fileName = `${meta.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-")}.pdf`;
+      const fileName = handoutDownloadName(meta.title);
       await DB.prepare(`INSERT INTO conference_handout_files(id,event_slug,category,title,description,file_name,object_key,byte_size,position)
         VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`)
         .bind(token, slug, meta.category, meta.title, meta.description, fileName, key, object.size, meta.position).run();

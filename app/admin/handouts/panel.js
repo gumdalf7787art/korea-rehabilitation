@@ -6,6 +6,7 @@ import { Empty } from "../../member/ui";
 import { handoutAdminUrl } from "../management-url";
 import { setHandoutPublication } from "./actions";
 import { CreateHandoutForm, UploadHandoutForm } from "./forms";
+import HandoutFileControls from "./file-controls";
 import "../../education/handouts/handouts.css";
 
 export default async function HandoutManagement({ db, query }) {
@@ -32,6 +33,9 @@ export default async function HandoutManagement({ db, query }) {
         {notice === "empty" && <p className="handoutError" role="alert">PDF를 먼저 추가한 뒤 페이지를 공개해 주세요.</p>}
         {notice === "uploaded" && <p role="status">PDF를 추가했습니다.</p>}
         {notice === "replaced" && <p role="status">PDF를 교체했습니다.</p>}
+        {notice === "edited" && <p role="status">파일 정보를 수정했습니다.</p>}
+        {notice === "deleted" && <p role="status">파일을 삭제했습니다.</p>}
+        {notice === "deleted-cleanup" && <p role="status">파일을 목록에서 삭제했습니다. 저장소 원본 정리에 실패했습니다.</p>}
         <form action={setHandoutPublication} className="actions">
           <input type="hidden" name="event" value={event.slug} />
           <input type="hidden" name="publish" value={event.published ? "0" : "1"} />
@@ -45,14 +49,15 @@ export default async function HandoutManagement({ db, query }) {
             <a className="action secondary" href={qr} download>인쇄용 SVG 저장</a>
           </div></div>
         </div>}
-        <h3>파일별 다운로드</h3>
+        <h3 id="handout-files">파일별 다운로드</h3>
         <p>총 <strong className="handoutCount">{total.toLocaleString("ko-KR")}회</strong></p>
         {files.length ? <ul className="handoutAdminList">{files.map((file) => <li key={file.id}>
-          <span><strong>{file.title}</strong> <small className="muted">{formatHandoutSize(file.byte_size)}</small></span>
+          <div><strong>{file.title}</strong><div className="muted"><small>{handoutCategories[file.category]} · 표시 순서 {file.position} · {formatHandoutSize(file.byte_size)}</small></div></div>
           <span className="actions">
             <span className="handoutCount">{file.downloads.toLocaleString("ko-KR")}회</span>
             <Link className="action secondary" aria-label={`${file.title} PDF 교체`}
               href={handoutAdminUrl({ handout: event.slug, replace: file.id }) + "#handout-upload"}>PDF 교체</Link>
+            <HandoutFileControls slug={event.slug} file={{ id: file.id, title: file.title, position: file.position }} />
           </span>
         </li>)}</ul> : <Empty>추가된 PDF가 없습니다.</Empty>}
       </section>
