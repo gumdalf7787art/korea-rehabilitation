@@ -10,7 +10,7 @@ const managementSections = {
   members: "회원·연회비 관리",
   clinics: "병의원 명부 관리",
 };
-import { ArrowRight, CalendarDays, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
 import { canIssueEventReceipt } from "../../lib/event-payment";
@@ -19,6 +19,8 @@ import { Empty, Field, Note, statusName } from "./ui";
 import { DuesReceipt, EventReceipt, receiptDay } from "./receipt/payment-receipt";
 import MemberRecordDialog from "./receipt/member-record-dialog";
 import WithdrawDialog from "./withdraw-dialog";
+import InternalApprovals from "./internal-approvals";
+import { approvalAccess, approvalPath } from "../../lib/internal-approvals";
 import "./dashboard.css";
 
 export const metadata = { title: "마이페이지" };
@@ -29,6 +31,7 @@ const views = {
   dues: { title: "연회비 납부 내역", href: "/member?view=dues", icon: Wallet },
   profile: { title: "내 정보", href: "/member?view=profile", icon: UserRound },
   edit: { title: "회원 정보 수정", href: "/member?view=edit", icon: Pencil },
+  approvals: { title: "내부 결재", href: approvalPath, icon: ClipboardCheck },
 };
 
 function MemberNavLink({ href, title, icon: Icon, current }) {
@@ -39,7 +42,7 @@ function MemberNavLink({ href, title, icon: Icon, current }) {
   );
 }
 
-function MemberSidebar({ member, view, tab }) {
+function MemberSidebar({ member, view, tab, approvals }) {
   const profession = memberProfessionLabel(member);
   return (
     <aside className="memberSidebar" aria-label="회원 정보와 메뉴">
@@ -77,6 +80,10 @@ function MemberSidebar({ member, view, tab }) {
                 current={view === "manage" && tab === "clinics"} icon={Settings} />
             </div>
           )}
+          {approvals && <div className="memberNavSecondary">
+            <h2 className="memberManagementLabel">내부 결재</h2>
+            <MemberNavLink {...views.approvals} title="결재 문서" current={view === "approvals"} />
+          </div>}
         </div>
       </nav>
       <form className="memberSignOut" action={logout}>
@@ -267,7 +274,9 @@ export default async function MyPage({ searchParams }) {
   const query = await searchParams;
   const { view: requested, note } = query;
   const tab = typeof query.tab === "string" && Object.hasOwn(managementSections, query.tab) ? query.tab : "banners";
+  const approvals = await approvalAccess(DB, member);
   if (requested === "manage" && member.role !== "staff") redirect("/member?note=forbidden");
+  if (requested === "approvals" && !approvals.visible) redirect("/member?note=forbidden");
   const view = requested === "manage" || (typeof requested === "string" && Object.hasOwn(views, requested)) ? requested : "dashboard";
   const year = koreaYear();
   const memberId = member.id;
@@ -285,6 +294,8 @@ export default async function MyPage({ searchParams }) {
   let content;
   if (view === "manage") {
     content = <Management tab={tab} query={query} />;
+  } else if (view === "approvals") {
+    content = <InternalApprovals db={DB} member={member} access={approvals} query={query} />;
   } else if (view === "profile" || view === "edit") {
     const profile = await DB.prepare(`SELECT mobile_phone,hospital_address,medical_school,training_hospital,specialist_number,
       CASE WHEN license_number NOT LIKE 'unlicensed:%' THEN license_number END AS license_number
@@ -301,7 +312,7 @@ export default async function MyPage({ searchParams }) {
   return (
     <main className="portal memberWorkspace">
       <div className="memberWorkspaceGrid">
-        <MemberSidebar member={member} view={view} tab={tab} />
+        <MemberSidebar member={member} view={view} tab={tab} approvals={approvals.visible} />
         <div className="memberWorkspaceContent">
           <header className="memberWorkspaceHeading">
             <h1>{view === "manage" ? (["files", "consult"].includes(tab) ? primaryManagement.boards : managementSections[tab]) : views[view].title}</h1>

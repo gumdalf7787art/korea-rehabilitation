@@ -1,0 +1,42 @@
+.approvalWorkspace .box { min-width: 0; }
+.approvalTabs { margin-bottom: 0; }
+.approvalSearch {
+  display: grid; gap: 10px; align-items: end;
+  grid-template-columns: minmax(120px, 1fr) minmax(150px, 2fr) repeat(2, minmax(130px, 1fr)) auto;
+}
+.approvalSearch .field { margin: 0; }
+.approvalDocuments > li, .approvalDetailHeading, .approvalAttachments > li {
+  display: flex; align-items: start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+}
+.approvalDocuments p, .approvalDetailHeading h2 { margin: 0; }
+.approvalDocumentTitle { font-weight: 700; overflow-wrap: anywhere; }
+.approvalDocumentMeta { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.approvalBadge {
+  display: inline-block; padding: 3px 9px; border-radius: 5px; white-space: nowrap;
+  background: var(--brand-tint); color: var(--brand-deep); font-size: 13px; font-weight: 700;
+}
+.approvalBadge[data-status="pending"] { background: #fcf0d9; color: #79551b; }
+.approvalBadge[data-status="rejected"], .portal .approvalReject { background: #fdebec; color: #a32432; }
+.approvalError { color: #a32432; }
+.approvalBody, .approvalStepNote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.approvalBody { border-top: 1px solid var(--line); padding: 16px 0; }
+.approvalSteps, .approvalLine { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.approvalSteps > li, .approvalLine > li {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 12px;
+  display: grid; gap: 8px; align-items: center;
+}
+.approvalSteps > li { grid-template-columns: 1fr auto; }
+.approvalStepNote { grid-column: 1/-1; margin: 0; }
+.approvalLine > li { grid-template-columns: auto minmax(100px,1fr) minmax(120px,1fr) auto; }
+.approvalLine .field { margin: 0; }
+.portal .approvalOrder { gap: 5px; }
+.portal .approvalOrder button { min-height: 34px; padding: 4px 10px; border-radius: 5px; }
+.portal .approvalOrder button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 1100px) {
+  .approvalSearch { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .approvalLine > li { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .approvalLine > li > strong, .approvalLine .approvalOrder { grid-column: 1/-1; }
+}
+@media (max-width: 430px) {
+  .approvalSearch, .approvalLine > li { grid-template-columns: 1fr; }
+}
