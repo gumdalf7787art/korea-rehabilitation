@@ -29,6 +29,8 @@
 .approvalBadge[data-status="pending"] { background: #fcf0d9; color: #79551b; }
 .approvalBadge[data-status="rejected"], .portal .approvalReject { background: #fdebec; color: #a32432; }
 .approvalError { color: #a32432; }
+.approvalSubmissionFeedback p, .approvalCompletion p { margin: 0; }
+.approvalSubmissionFeedback a, .approvalCompletion p { margin-top: 8px; }
 .approvalBody, .approvalStepNote { white-space: pre-wrap; overflow-wrap: anywhere; }
 .approvalBody { border-top: 1px solid var(--line); padding: 16px 0; }
 .approvalSteps, .approvalLine { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }

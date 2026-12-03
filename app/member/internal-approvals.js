@@ -2,14 +2,13 @@ import Link from "next/link";
 import { FilePlus2, Settings2 } from "lucide-react";
 import { dateKR, id } from "../../lib/portal";
 import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalSettingsPath, approvalStates, approvalVisibility, readableApproval } from "../../lib/internal-approvals";
-import { ApprovalDecisionForm, ApprovalLineForm, ApprovalSubmissionForm, ApprovalSubmitterForm } from "./approval-forms";
+import { ApprovalCompletionNotice, ApprovalDecisionForm, ApprovalLineForm, ApprovalSubmissionForm, ApprovalSubmitterForm } from "./approval-forms";
 import { Empty, Field } from "./ui";
 import "./internal-approvals.css";
 
 const notices = {
   "line-saved": "결재 라인을 저장했습니다.",
   "submitter-saved": "상신 담당자를 저장했습니다.",
-  submitted: "결재 문서를 올렸습니다.",
   decided: "결재 결과를 저장했습니다.",
 };
 const pageSize = 20;
@@ -76,7 +75,7 @@ async function ApprovalList({ db, query, member, access, searching }) {
   </section>;
 }
 
-async function ApprovalDetail({ db, member, access, documentId, backHref }) {
+async function ApprovalDetail({ db, member, access, documentId, backHref, submitted }) {
   const doc = approvalIdPattern.test(documentId) ? await readableApproval(db, documentId, member.id, access.superadmin) : null;
   if (!doc) return <section className="box"><Empty>결재 문서를 찾을 수 없습니다.</Empty><Link href={backHref}>목록으로</Link></section>;
   const [{ results: steps }, { results: files }] = await Promise.all([
@@ -86,20 +85,13 @@ async function ApprovalDetail({ db, member, access, documentId, backHref }) {
   const mayDecide = doc.status === "pending" && steps.some((step) => step.member_id === member.id && step.status === "pending");
   return <>
     <section className="box stack">
+      {submitted && doc.author_id === member.id && <ApprovalCompletionNotice />}
       <div className="approvalDetailHeading"><h2>{doc.title}</h2><StateBadge status={doc.status} /></div>
       <p className="muted">{doc.author_label} {doc.author_name} · 상신 {dateKR(doc.submitted_at)}
         {doc.decided_at && " · 처리 " + dateKR(doc.decided_at)}</p>
-      <div className="approvalBody">{doc.body}</div>
-      {files.length > 0 && <div>
-        <h3>첨부 파일</h3>
-        <ul className="rows approvalAttachments">{files.map((file) => <li key={file.id}>
-          <a href={"/api/internal-approvals/attachments/" + file.id}>{file.name}</a>
-          <span className="muted">{(file.size / 1024).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} KB</span>
-        </li>)}</ul>
-      </div>}
     </section>
     <section className="box stack">
-      <h2>결재 진행 상황</h2>
+      <h2>결재 라인 및 진행 상황</h2>
       <ul className="approvalSteps">{steps.map((step) => <li key={step.position}>
         <div><strong>{step.role_label} · {step.member_name}</strong>
           {step.decided_at && <span className="muted"> · {dateKR(step.decided_at)}</span>}</div>
@@ -110,6 +102,17 @@ async function ApprovalDetail({ db, member, access, documentId, backHref }) {
         {step.note && <p className="approvalStepNote">{step.note}</p>}
       </li>)}</ul>
       {mayDecide && <ApprovalDecisionForm documentId={doc.id} />}
+    </section>
+    <section className="box stack">
+      <h2>문서 내용</h2>
+      <div className="approvalBody">{doc.body}</div>
+      {files.length > 0 && <div>
+        <h3>첨부 파일</h3>
+        <ul className="rows approvalAttachments">{files.map((file) => <li key={file.id}>
+          <a href={"/api/internal-approvals/attachments/" + file.id}>{file.name}</a>
+          <span className="muted">{(file.size / 1024).toLocaleString("ko-KR", { maximumFractionDigits: 1 })} KB</span>
+        </li>)}</ul>
+      </div>}
     </section>
     <Link className="action secondary" href={backHref}>목록으로</Link>
   </>;
@@ -148,7 +151,7 @@ async function ApprovalSettingsPanel({ db }) {
       <ApprovalSubmitterForm key={settings.submitter_revision || "new"} revision={settings.submitter_revision}
         label={settings.submitter_label} member={submitter} />
     </section>
-    <section className="box stack">
+    <section className="box stack" id="approval-line">
       <h2>결재 라인 설정</h2>
       <p className="muted">새 문서에서 승인·반려할 회원을 지정하세요. 결재는 각자 처리할 수 있습니다.</p>
       <ApprovalLineForm key={settings.line_revision || "new"} revision={settings.line_revision} approvers={approvers} />
@@ -162,10 +165,8 @@ async function NewApprovalForm({ db, access }) {
     <div className="actions"><Link className="action secondary" href={approvalSettingsPath + "#approval-submitter"}>상신 담당자 확인</Link></div>
   </>;
   const settings = await approvalSettings(db);
-  return <>
-    {!settings.approvers.length && <p className="notice">결재 라인을 설정하면 작성한 문서를 결재에 올릴 수 있습니다.</p>}
-    <ApprovalSubmissionForm documentId={id()} canSubmit={settings.approvers.length > 0} />
-  </>;
+  return <ApprovalSubmissionForm documentId={id()} hasReviewers={settings.approvers.length > 0}
+    settingsHref={access.superadmin ? approvalSettingsPath + "#approval-line" : undefined} />;
 }
 
 export default function InternalApprovals({ db, member, access, query }) {
@@ -192,7 +193,8 @@ export default function InternalApprovals({ db, member, access, query }) {
       : tab === "new" ? <section className="box stack"><h2>새 문서 작성</h2>
         <NewApprovalForm db={db} access={access} />
       </section>
-      : documentId ? <ApprovalDetail db={db} member={member} access={access} documentId={documentId} backHref={backHref} />
+      : documentId ? <ApprovalDetail db={db} member={member} access={access} documentId={documentId} backHref={backHref}
+        submitted={query.approvalNote === "submitted"} />
       : <ApprovalList db={db} member={member} access={access} query={query} searching={searching} />}
   </div>;
 }

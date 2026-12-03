@@ -98,9 +98,20 @@ export function ApprovalLineForm({ revision, approvers }) {
   </form>;
 }
 
-export function ApprovalSubmissionForm({ documentId, canSubmit }) {
+export function ApprovalCompletionNotice() {
+  const notice = useRef(null);
+  useEffect(() => { notice.current?.focus(); }, []);
+  return <div ref={notice} tabIndex={-1} className="notice approvalCompletion" role="status">
+    <strong>문서 상신이 완료되었습니다.</strong>
+    <p>아래 결재 라인에서 결재자와 진행 상태를 확인할 수 있습니다.</p>
+  </div>;
+}
+
+export function ApprovalSubmissionForm({ documentId, hasReviewers, settingsHref }) {
   const [state, action, pending] = useActionState(submitApproval, null);
   const [attachmentError, setAttachmentError] = useState("");
+  const feedback = useRef(null);
+  useEffect(() => { if (state?.error) feedback.current?.focus(); }, [state]);
   return <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
     <input type="hidden" name="documentId" value={documentId} />
     <Field title="문서 제목" name="title" maxLength={180} required />
@@ -114,8 +125,14 @@ export function ApprovalSubmissionForm({ documentId, canSubmit }) {
       }} />
     <span className="muted">PDF·한글·오피스 문서·이미지 등 최대 5개, 합계 8MB</span>
     {attachmentError && <p className="approvalError" role="alert">{attachmentError}</p>}
-    <ErrorText state={state} />
-    <div className="actions"><button disabled={!canSubmit || pending || Boolean(attachmentError)}>{pending ? "상신 중…" : "결재 올리기"}</button></div>
+    <div className="actions"><button disabled={pending || Boolean(attachmentError)}>{pending ? "상신 중…" : "결재 올리기"}</button></div>
+    {(state?.error || !hasReviewers) && <div ref={feedback} tabIndex={-1} className="notice approvalSubmissionFeedback">
+      {state?.error ? <p className="approvalError" role="alert">{state.error}</p>
+        : <p>현재 지정된 결재자가 없습니다. 실제 상신에는 결재 라인 설정이 필요합니다.</p>}
+      {settingsHref && (state?.needsLine || !hasReviewers) && <a href={settingsHref} target="_blank" rel="noopener" className="action secondary">
+        결재 라인 설정 열기 (새 탭)
+      </a>}
+    </div>}
   </form>;
 }
 

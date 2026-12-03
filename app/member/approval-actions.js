@@ -7,6 +7,7 @@ import { approvalAccess, approvalIdPattern, approvalLimit, approvalPath, approva
 const result = (error) => ({ error });
 const allowedExtensions = /\.(pdf|docx?|xlsx?|pptx?|hwp[x]?|txt|csv|jpe?g|png|webp)$/i;
 const details = (documentId) => approvalPath + "&document=" + documentId;
+const submittedDetails = (documentId) => details(documentId) + "&approvalNote=submitted";
 
 async function resolveAssignment(db, memberId, label) {
   if (!memberId || memberId.length > 100 || !label || label.length > 50) return null;
@@ -81,19 +82,23 @@ export async function submitApproval(_state, form) {
     return result("문서 제목과 내용을 확인해 주세요.");
   }
   const duplicate = await DB.prepare("SELECT author_id FROM approval_documents WHERE id=?").bind(documentId).first();
-  if (duplicate?.author_id === member.id) redirect(details(documentId));
+  if (duplicate?.author_id === member.id) redirect(submittedDetails(documentId));
   if (duplicate) return result("상신 화면을 다시 열어 주세요.");
   const files = form.getAll("attachments").filter((file) => file && typeof file === "object" && file.size > 0);
   if (files.length > 5 || files.reduce((sum, file) => sum + file.size, 0) > approvalLimit
     || files.some((file) => file.name.length > 180 || !allowedExtensions.test(file.name) || /[\u0000-\u001f\u007f]/.test(file.name))) {
     return result("첨부는 문서 또는 이미지 최대 5개, 합계 8MB까지 가능합니다.");
   }
-  if (!settings.approvers.length) return result("결재 라인을 먼저 설정해 주세요.");
+  if (!settings.approvers.length) {
+    return { error: "지정된 결재자가 없어 문서를 올리지 못했습니다. 결재 라인을 설정한 뒤 다시 눌러 주세요.", needsLine: true };
+  }
   const reviewers = await Promise.all(settings.approvers.map(async (role) => ({
     ...role,
     member: await DB.prepare("SELECT name FROM members WHERE id=? AND withdrawn_at IS NULL").bind(role.memberId).first(),
   })));
-  if (reviewers.some(({ member: reviewer }) => !reviewer)) return result("현재 승인할 수 없는 결재자가 있습니다. 결재 라인 설정을 확인해 주세요.");
+  if (reviewers.some(({ member: reviewer }) => !reviewer)) {
+    return { error: "현재 승인할 수 없는 결재자가 있습니다. 결재 라인 설정을 확인해 주세요.", needsLine: true };
+  }
   const uploads = [];
   try {
     for (const file of files) {
@@ -124,10 +129,10 @@ export async function submitApproval(_state, form) {
         if (unused.length) await FILES.delete(unused).catch(() => {});
       }
     }
-    if (existing?.author_id === member.id) redirect(details(documentId));
+    if (existing?.author_id === member.id) redirect(submittedDetails(documentId));
     return result("상신하지 못했습니다. 결재 라인과 첨부 파일을 확인한 뒤 다시 시도해 주세요.");
   }
-  redirect(details(documentId) + "&approvalNote=submitted");
+  redirect(submittedDetails(documentId));
 }
 
 export async function decideApproval(documentId, _state, form) {
