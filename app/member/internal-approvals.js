@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { FilePlus2, Settings2 } from "lucide-react";
 import { dateKR, id } from "../../lib/portal";
-import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalStates, approvalVisibility, readableApproval } from "../../lib/internal-approvals";
-import { ApprovalDecisionForm, ApprovalLineForm, ApprovalSubmissionForm } from "./approval-forms";
+import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalSettingsPath, approvalStates, approvalVisibility, readableApproval } from "../../lib/internal-approvals";
+import { ApprovalDecisionForm, ApprovalLineForm, ApprovalSubmissionForm, ApprovalSubmitterForm } from "./approval-forms";
 import { Empty, Field } from "./ui";
 import "./internal-approvals.css";
 
 const notices = {
   "line-saved": "결재 라인을 저장했습니다.",
+  "submitter-saved": "상신 담당자를 저장했습니다.",
   submitted: "결재 문서를 올렸습니다.",
   decided: "결재 결과를 저장했습니다.",
 };
 const pageSize = 20;
-const linePath = approvalPath + "&approvalTab=line";
 const newPath = approvalPath + "&approvalTab=new";
 const validDate = (input) => typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input) ? input : "";
 
@@ -117,22 +117,55 @@ async function ApprovalDetail({ db, member, access, documentId, backHref }) {
 
 async function ApprovalSettingsPanel({ db }) {
   const settings = await approvalSettings(db);
-  let initial = null;
-  if (settings) {
-    const ids = [settings.submitter_id, ...settings.approvers.map(({ memberId }) => memberId)];
-    const { results } = await db.prepare(`SELECT id,name,nickname,username FROM members WHERE id IN (${ids.map(() => "?").join(",")}) AND withdrawn_at IS NULL`)
-      .bind(...ids).all();
-    const memberById = new Map(results.map((member) => [member.id, member]));
-    initial = {
-      revision: settings.revision, submitter_label: settings.submitter_label, submitter: memberById.get(settings.submitter_id),
-      approvers: settings.approvers.map(({ memberId, label }) => ({ label, member: memberById.get(memberId) })),
-    };
-  }
-  return <section className="box stack">
-    <h2>결재 라인 설정</h2>
-    <p className="muted">직책을 입력하고 이름 또는 닉네임으로 회원을 선택하세요. 결재자는 각자 승인하거나 반려할 수 있습니다. 담당자 변경은 새 문서부터 적용됩니다.</p>
-    <ApprovalLineForm key={initial?.revision || "new"} settings={initial} />
-  </section>;
+  const ids = [settings.submitter_id, ...settings.approvers.map(({ memberId }) => memberId)].filter(Boolean);
+  const { results } = ids.length ? await db.prepare(`SELECT id,name,nickname,username FROM members
+    WHERE id IN (${ids.map(() => "?").join(",")}) AND withdrawn_at IS NULL`).bind(...ids).all() : { results: [] };
+  const memberById = new Map(results.map((member) => [member.id, member]));
+  const submitter = memberById.get(settings.submitter_id);
+  const approvers = settings.approvers.map((role) => ({ ...role, member: memberById.get(role.memberId) }));
+  const name = (member) => member.nickname && member.nickname !== member.name ? `${member.name} (${member.nickname})` : member.name;
+  return <>
+    <section className="box stack">
+      <h2>결재 권한 현황</h2>
+      <div className="approvalRoleSummary">
+        <div className="stack">
+          <h3>상신 담당자</h3>
+          {submitter ? <p><strong>{name(submitter)}</strong> · {settings.submitter_label} <span className="muted">({submitter.username})</span></p>
+            : <p className="muted">{settings.submitter_id ? "다시 지정 필요" : "지정된 담당자 없음"}</p>}
+          {submitter && <p className="muted">{approvers.length ? "새 문서 작성 및 상신 권한" : "새 문서 작성 가능 · 결재 라인 설정 대기"}</p>}
+        </div>
+        <div className="stack">
+          <h3>결재 라인</h3>
+          {approvers.length ? <ul>{approvers.map(({ memberId, label, member }) => <li key={memberId}>
+            <strong>{label}</strong> · {member ? <>{name(member)} <span className="muted">({member.username})</span></> : "다시 지정 필요"}
+          </li>)}</ul> : <p className="muted">지정된 결재자 없음</p>}
+        </div>
+      </div>
+    </section>
+    <section className="box stack" id="approval-submitter">
+      <h2>상신 담당자 설정</h2>
+      <p className="muted">새 문서를 작성하고 올릴 회원을 지정하세요.</p>
+      <ApprovalSubmitterForm key={settings.submitter_revision || "new"} revision={settings.submitter_revision}
+        label={settings.submitter_label} member={submitter} />
+    </section>
+    <section className="box stack">
+      <h2>결재 라인 설정</h2>
+      <p className="muted">새 문서에서 승인·반려할 회원을 지정하세요. 결재는 각자 처리할 수 있습니다.</p>
+      <ApprovalLineForm key={settings.line_revision || "new"} revision={settings.line_revision} approvers={approvers} />
+    </section>
+  </>;
+}
+
+async function NewApprovalForm({ db, access }) {
+  if (!access.submit) return <>
+    <p className="muted">지정된 상신 담당자가 새 문서를 작성할 수 있습니다.</p>
+    <div className="actions"><Link className="action secondary" href={approvalSettingsPath + "#approval-submitter"}>상신 담당자 확인</Link></div>
+  </>;
+  const settings = await approvalSettings(db);
+  return <>
+    {!settings.approvers.length && <p className="notice">결재 라인을 설정하면 작성한 문서를 결재에 올릴 수 있습니다.</p>}
+    <ApprovalSubmissionForm documentId={id()} canSubmit={settings.approvers.length > 0} />
+  </>;
 }
 
 export default function InternalApprovals({ db, member, access, query }) {
@@ -152,15 +185,12 @@ export default function InternalApprovals({ db, member, access, query }) {
         <Link href={approvalPath} aria-current={tab === "list" || tab === "new" ? "page" : undefined}>문서 결재</Link>
         <Link href={approvalSearchPath} aria-current={tab === "search" ? "page" : undefined}>문서 검색</Link>
       </nav>
-      {access.superadmin && <Link className="action secondary approvalNew" href={linePath} aria-current={tab === "line" ? "page" : undefined}><Settings2 size={16} /> 결재 라인 설정</Link>}
+      {access.superadmin && <Link className="action secondary approvalNew" href={approvalSettingsPath} aria-current={tab === "line" ? "page" : undefined}><Settings2 size={16} /> 결재 권한 설정</Link>}
     </div>
     {note && <p className="notice" role="status">{note}</p>}
     {tab === "line" ? <ApprovalSettingsPanel db={db} />
       : tab === "new" ? <section className="box stack"><h2>새 문서 작성</h2>
-        {access.submit ? <ApprovalSubmissionForm documentId={id()} /> : <>
-          <p className="muted">결재 라인에 지정된 상신 담당자가 문서를 작성할 수 있습니다.</p>
-          <div className="actions"><Link className="action secondary" href={linePath}>상신 담당자 확인</Link></div>
-        </>}
+        <NewApprovalForm db={db} access={access} />
       </section>
       : documentId ? <ApprovalDetail db={db} member={member} access={access} documentId={documentId} backHref={backHref} />
       : <ApprovalList db={db} member={member} access={access} query={query} searching={searching} />}

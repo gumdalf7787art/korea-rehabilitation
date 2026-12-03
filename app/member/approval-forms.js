@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Field } from "./ui";
-import { decideApproval, saveApprovalLine, submitApproval } from "./approval-actions";
+import { decideApproval, saveApprovalLine, saveApprovalSubmitter, submitApproval } from "./approval-actions";
 
 const keepDraft = (event) => event.preventDefault();
 
@@ -33,7 +33,7 @@ function MemberPicker({ title, name, initialMember }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [term, selected]);
 
-  const label = (member) => [member.name, member.nickname, member.username].filter(Boolean).join(" · ");
+  const label = (member) => [...new Set([member.name, member.nickname, member.username].filter(Boolean))].join(" · ");
   const current = results?.term === term ? results : null;
   return <div className="approvalMemberPicker">
     <input type="hidden" name={name} value={selected?.id || ""} />
@@ -58,19 +58,27 @@ function MemberPicker({ title, name, initialMember }) {
   </div>;
 }
 
-export function ApprovalLineForm({ settings }) {
+export function ApprovalSubmitterForm({ revision, label, member }) {
+  const [state, action, pending] = useActionState(saveApprovalSubmitter, null);
+  return <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
+    <input type="hidden" name="revision" value={revision || ""} />
+    <div className="pair approvalSubmitterFields">
+      <Field title="상신 담당자 직책" name="submitterLabel" defaultValue={label || "사무국장"} maxLength={50} required />
+      <MemberPicker title="상신 담당자 회원 검색" name="submitterId" initialMember={member} />
+    </div>
+    <ErrorText state={state} />
+    <div className="actions"><button disabled={pending}>{pending ? "저장 중…" : "상신 담당자 저장"}</button></div>
+  </form>;
+}
+
+export function ApprovalLineForm({ revision, approvers }) {
   const [state, action, pending] = useActionState(saveApprovalLine, null);
-  const [roles, setRoles] = useState(() => (settings?.approvers.length ? settings.approvers : [
+  const [roles, setRoles] = useState(() => (approvers.length ? approvers : [
     { label: "회장" }, { label: "총무부회장" }, { label: "총무이사" },
   ]).map((item, i) => ({ ...item, key: i })));
   const nextKey = useRef(roles.length);
   return <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
-    <input type="hidden" name="revision" value={settings?.revision || ""} />
-    <div className="pair">
-      <Field title="상신 담당자 직책" name="submitterLabel" defaultValue={settings?.submitter_label || "사무국장"} maxLength={50} required />
-      <MemberPicker title="상신 담당자 회원 검색" name="submitterId" initialMember={settings?.submitter} />
-    </div>
-    <h3>결재자</h3>
+    <input type="hidden" name="revision" value={revision || ""} />
     <ul className="approvalLine">
       {roles.map((role, i) => <li key={role.key}>
         <Field title="결재자 직책" name="approverLabel" defaultValue={role.label} maxLength={50} required />
@@ -90,7 +98,7 @@ export function ApprovalLineForm({ settings }) {
   </form>;
 }
 
-export function ApprovalSubmissionForm({ documentId }) {
+export function ApprovalSubmissionForm({ documentId, canSubmit }) {
   const [state, action, pending] = useActionState(submitApproval, null);
   const [attachmentError, setAttachmentError] = useState("");
   return <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
@@ -107,7 +115,7 @@ export function ApprovalSubmissionForm({ documentId }) {
     <span className="muted">PDF·한글·오피스 문서·이미지 등 최대 5개, 합계 8MB</span>
     {attachmentError && <p className="approvalError" role="alert">{attachmentError}</p>}
     <ErrorText state={state} />
-    <div className="actions"><button disabled={pending || Boolean(attachmentError)}>{pending ? "상신 중…" : "결재 올리기"}</button></div>
+    <div className="actions"><button disabled={!canSubmit || pending || Boolean(attachmentError)}>{pending ? "상신 중…" : "결재 올리기"}</button></div>
   </form>;
 }
 

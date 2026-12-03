@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { currentMember, fields, id, portalEnv, timestamp } from "../../lib/portal";
-import { approvalAccess, approvalIdPattern, approvalLimit, approvalPath, approvalSettings } from "../../lib/internal-approvals";
+import { approvalAccess, approvalIdPattern, approvalLimit, approvalPath, approvalSettings, approvalSettingsPath } from "../../lib/internal-approvals";
 
 const result = (error) => ({ error });
 const allowedExtensions = /\.(pdf|docx?|xlsx?|pptx?|hwp[x]?|txt|csv|jpe?g|png|webp)$/i;
@@ -15,6 +15,30 @@ async function resolveAssignment(db, memberId, label) {
   return member && { memberId: member.id, label };
 }
 
+export async function saveApprovalSubmitter(_state, form) {
+  const member = await currentMember();
+  const { DB } = await portalEnv();
+  if (!(await approvalAccess(DB, member)).superadmin) return result("최고관리자만 상신 담당자를 설정할 수 있습니다.");
+  const submitter = await resolveAssignment(DB, fields(form, "submitterId"), fields(form, "submitterLabel"));
+  if (!submitter) return result("회원 검색 결과에서 상신 담당자를 선택하고 직책을 입력해 주세요.");
+  const previous = fields(form, "revision");
+  const saved = await DB.prepare(`INSERT INTO approval_submitter_settings(id,submitter_id,submitter_label,revision)
+    SELECT 1,?1,?2,?3 WHERE (?4='' OR EXISTS(SELECT 1 FROM approval_submitter_settings WHERE id=1 AND revision=?4))
+      AND NOT EXISTS(SELECT 1 FROM approval_line_settings l,json_each(l.approvers_json) a
+        WHERE l.id=1 AND json_extract(a.value,'$.memberId')=?1)
+    ON CONFLICT(id) DO UPDATE SET submitter_id=excluded.submitter_id,submitter_label=excluded.submitter_label,
+      revision=excluded.revision WHERE approval_submitter_settings.revision=?4`)
+    .bind(submitter.memberId, submitter.label, id(), previous).run();
+  if (!saved.meta.changes) {
+    const settings = await approvalSettings(DB);
+    if (settings.approvers.some(({ memberId }) => memberId === submitter.memberId)) {
+      return result("결재자로 지정된 회원은 상신 담당자로 지정할 수 없습니다.");
+    }
+    return result("상신 담당자 설정이 변경됐습니다. 화면을 새로고침해 주세요.");
+  }
+  redirect(approvalSettingsPath + "&approvalNote=submitter-saved");
+}
+
 export async function saveApprovalLine(_state, form) {
   const member = await currentMember();
   const { DB } = await portalEnv();
@@ -22,29 +46,34 @@ export async function saveApprovalLine(_state, form) {
   const memberIds = form.getAll("approverId").map(String);
   const labels = form.getAll("approverLabel").map(String);
   if (!memberIds.length || memberIds.length > 12 || memberIds.length !== labels.length) return result("결재자를 1명 이상 지정해 주세요.");
-  const [submitter, ...approvers] = await Promise.all([
-    resolveAssignment(DB, fields(form, "submitterId"), fields(form, "submitterLabel")),
-    ...memberIds.map((memberId, index) => resolveAssignment(DB, memberId.trim(), labels[index].trim())),
-  ]);
-  if (!submitter || approvers.some((item) => !item)) return result("상신 담당자와 결재자를 회원 검색 결과에서 선택하고 직책을 입력해 주세요.");
-  if (new Set([submitter.memberId, ...approvers.map((item) => item.memberId)]).size !== approvers.length + 1) {
-    return result("상신 담당자와 각 결재자는 서로 다른 회원으로 지정해 주세요.");
+  const approvers = await Promise.all(memberIds.map((memberId, index) => resolveAssignment(DB, memberId.trim(), labels[index].trim())));
+  if (approvers.some((item) => !item)) return result("회원 검색 결과에서 결재자를 선택하고 직책을 입력해 주세요.");
+  if (new Set(approvers.map((item) => item.memberId)).size !== approvers.length) {
+    return result("각 결재자는 서로 다른 회원으로 지정해 주세요.");
   }
   const previous = fields(form, "revision");
-  const saved = await DB.prepare(`INSERT INTO approval_settings(id,submitter_id,submitter_label,approvers_json,revision)
-    SELECT 1,?,?,?,? WHERE ?='' OR EXISTS(SELECT 1 FROM approval_settings WHERE id=1 AND revision=?)
-    ON CONFLICT(id) DO UPDATE SET submitter_id=excluded.submitter_id,submitter_label=excluded.submitter_label,
-      approvers_json=excluded.approvers_json,revision=excluded.revision WHERE approval_settings.revision=?`)
-    .bind(submitter.memberId, submitter.label, JSON.stringify(approvers), id(), previous, previous, previous).run();
-  if (!saved.meta.changes) return result("다른 설정이 먼저 저장됐습니다. 화면을 새로고침해 주세요.");
-  redirect(approvalPath + "&approvalNote=line-saved");
+  const saved = await DB.prepare(`INSERT INTO approval_line_settings(id,approvers_json,revision)
+    SELECT 1,?1,?2 WHERE (?3='' OR EXISTS(SELECT 1 FROM approval_line_settings WHERE id=1 AND revision=?3))
+      AND NOT EXISTS(SELECT 1 FROM approval_submitter_settings s,json_each(?1) a
+        WHERE s.id=1 AND s.submitter_id=json_extract(a.value,'$.memberId'))
+    ON CONFLICT(id) DO UPDATE SET approvers_json=excluded.approvers_json,revision=excluded.revision
+      WHERE approval_line_settings.revision=?3`)
+    .bind(JSON.stringify(approvers), id(), previous).run();
+  if (!saved.meta.changes) {
+    const settings = await approvalSettings(DB);
+    if (approvers.some(({ memberId }) => memberId === settings.submitter_id)) {
+      return result("상신 담당자로 지정된 회원은 결재자로 지정할 수 없습니다.");
+    }
+    return result("결재 라인 설정이 변경됐습니다. 화면을 새로고침해 주세요.");
+  }
+  redirect(approvalSettingsPath + "&approvalNote=line-saved");
 }
 
 export async function submitApproval(_state, form) {
   const member = await currentMember();
   const { DB, FILES } = await portalEnv();
   const settings = await approvalSettings(DB);
-  if (!member || settings?.submitter_id !== member.id) return result("지정된 상신 담당자만 결재 문서를 올릴 수 있습니다.");
+  if (!member || settings.submitter_id !== member.id) return result("지정된 상신 담당자만 결재 문서를 올릴 수 있습니다.");
   const documentId = fields(form, "documentId");
   const title = fields(form, "title");
   const body = fields(form, "body");
@@ -74,8 +103,9 @@ export async function submitApproval(_state, form) {
     }
     await DB.batch([
       DB.prepare(`INSERT INTO approval_documents(id, author_id, author_label, author_name, title, body, submitted_at)
-        SELECT ?,submitter_id,submitter_label,?,?,?,? FROM approval_settings WHERE id=1 AND revision=? AND submitter_id=?`)
-        .bind(documentId, member.name, title, body, timestamp(), settings.revision, member.id),
+        SELECT ?,s.submitter_id,s.submitter_label,?,?,?,? FROM approval_submitter_settings s JOIN approval_line_settings l USING(id)
+        WHERE s.id=1 AND s.revision=? AND l.revision=? AND s.submitter_id=?`)
+        .bind(documentId, member.name, title, body, timestamp(), settings.submitter_revision, settings.line_revision, member.id),
       ...reviewers.map(({ memberId, label, member: reviewer }, i) =>
         DB.prepare("INSERT INTO approval_steps(document_id,position,member_id,role_label,member_name) VALUES(?,?,?,?,?)")
           .bind(documentId, i + 1, memberId, label, reviewer.name)),
