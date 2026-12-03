@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { fields, portalEnv, requireStaff } from "../../../lib/portal";
-import { handoutAdminPath, handoutSeasons, handoutSlug, readHandoutEvent } from "../../../lib/conference-handouts";
+import { handoutSeasons, handoutSlug, readHandoutEvent } from "../../../lib/conference-handouts";
+import { handoutAdminUrl } from "../management-url";
 
 export async function createHandoutEvent(_state, form) {
   await requireStaff();
@@ -20,7 +21,7 @@ export async function createHandoutEvent(_state, form) {
   const saved = await DB.prepare(`INSERT INTO conference_handout_events(slug,title,year,season,event_date)
     VALUES(?,?,?,?,?) ON CONFLICT(slug) DO NOTHING`).bind(slug, title, year, season, date || null).run();
   if (!saved.meta.changes) return { error: "이미 사용 중인 주소입니다. 행사 주소를 다르게 입력해 주세요." };
-  redirect(handoutAdminPath + "?event=" + slug);
+  redirect(handoutAdminUrl({ handout: slug }));
 }
 
 export async function setHandoutPublication(form) {
@@ -28,9 +29,9 @@ export async function setHandoutPublication(form) {
   const { DB } = await portalEnv();
   const slug = fields(form, "event");
   const event = await readHandoutEvent(DB, slug, true);
-  if (!event) redirect(handoutAdminPath);
+  if (!event) redirect(handoutAdminUrl());
   const publish = fields(form, "publish") === "1";
   const result = await DB.prepare(`UPDATE conference_handout_events SET published=?1 WHERE slug=?2 AND (?1=0 OR EXISTS (
     SELECT 1 FROM conference_handout_files WHERE event_slug=?2))`).bind(Number(publish), slug).run();
-  redirect(handoutAdminPath + "?event=" + slug + (result.meta.changes ? "" : "&notice=empty"));
+  redirect(handoutAdminUrl({ handout: slug, ...(!result.meta.changes && { notice: "empty" }) }));
 }

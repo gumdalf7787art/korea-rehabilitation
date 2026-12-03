@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, ChevronRight, Download, MessageSquare, Users } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, ChevronRight, Download, FileText, MessageSquare, Users } from "lucide-react";
 import { dateKR, money, timestamp } from "../../lib/portal";
 import {
   conferenceRosterPageSize as per, getConferenceRoster, getConferenceTrend,
@@ -11,10 +11,11 @@ import { confirmRegistration } from "./actions";
 import { conferenceTrendFilters, managementUrl } from "./management-url";
 import ConferenceTrend from "./conference-trend";
 import EventForm from "./event-form";
+import HandoutManagement from "./handouts/panel";
 import "./conference-management.css";
 
-const sectionNames = { new: "새 학술대회 등록", active: "진행 중인 학술대회", closed: "마감된 행사" };
-const icons = { new: CalendarPlus, active: CalendarClock, closed: CalendarCheck };
+const sectionNames = { new: "새 학술대회 등록", active: "진행 중인 학술대회", closed: "마감된 행사", handouts: "학술대회 강의안 관리" };
+const icons = { new: CalendarPlus, active: CalendarClock, closed: CalendarCheck, handouts: FileText };
 const url = (params) => managementUrl("events", params);
 const isClosed = (event, now) => event.closes_at <= now || event.ends_at <= now;
 
@@ -29,7 +30,6 @@ function eventStatus(event, now) {
 
 function ConferenceNavigation({ section }) {
   return (
-    <>
     <nav className="conferenceManagementNav" aria-label="학술대회 관리 메뉴">
       {Object.entries(sectionNames).map(([key, title]) => {
         const Icon = icons[key];
@@ -39,8 +39,6 @@ function ConferenceNavigation({ section }) {
         </Link>;
       })}
     </nav>
-    <div className="actions"><Link className="action secondary" href="/admin/handouts">학술대회 강의안 관리</Link></div>
-    </>
   );
 }
 
@@ -225,6 +223,7 @@ export default async function ConferenceManagement({ db, query: q, off, search }
         {pane === "reminder" && <ReminderPreview {...{ db, event, trend }} />}
         <ConferenceTrend records={await getConferenceTrend(db, event, now, trend)} {...{ event, now, trend }} params={trendLocation} />
       </> : q.conference ? <Empty>관리할 행사를 찾지 못했습니다.</Empty>
+        : section === "handouts" ? <HandoutManagement db={db} query={q} />
         : section === "new" ? <section className="box"><h2>{sectionNames.new}</h2><EventForm /></section>
         : <EventList {...{ db, section, off, now }} />}
     </div>

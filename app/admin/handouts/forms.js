@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Field } from "../../member/ui";
+import { handoutAdminUrl } from "../management-url";
 import { createHandoutEvent } from "./actions";
 
 const preventReset = (event) => event.preventDefault();
@@ -68,7 +69,7 @@ export function UploadHandoutForm({ slug, categories, limit, partSize, nextPosit
       }
       completing = true;
       await uploadStep(endpoint, { action: "complete", ...session }, JSON.stringify({ parts, details: Object.fromEntries(form) }));
-      window.location.replace(`/admin/handouts?event=${slug}&notice=${replacement ? "replaced" : "uploaded"}`);
+      window.location.replace(handoutAdminUrl({ handout: slug, notice: replacement ? "replaced" : "uploaded" }));
       return;
     } catch (failure) {
       if (session && !completing) await uploadStep(endpoint, { action: "abort", ...session }, undefined, false).catch(() => {});
@@ -94,7 +95,7 @@ export function UploadHandoutForm({ slug, categories, limit, partSize, nextPosit
     {error && <p className="handoutError" role="alert">{error}</p>}
     <div className="actions">
       <button disabled={pending}>{pending ? "PDF 업로드 중…" : replacement ? "PDF 교체" : "PDF 추가"}</button>
-      {replacement && !pending && <a className="action secondary" href={`/admin/handouts?event=${slug}#handout-upload`}>취소</a>}
+      {replacement && !pending && <a className="action secondary" href={handoutAdminUrl({ handout: slug }) + "#handout-upload"}>취소</a>}
     </div>
   </form>;
 }

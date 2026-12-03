@@ -22,6 +22,7 @@
 .handoutDownloadButton small { font-weight: 400; }
 .handoutGroup[data-featured="true"] .handoutDownloadButton { background: white; }
 .handoutAdmin .handoutQr { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 14px; }
+.handoutAdmin .handoutNav h2 { margin: 0; }
 .handoutAdmin .handoutQr img { width: 132px; height: 132px; border: 1px solid var(--line); }
 .handoutAdmin .handoutCount { font-variant-numeric: tabular-nums; font-weight: 700; }
 .handoutAdminList { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }

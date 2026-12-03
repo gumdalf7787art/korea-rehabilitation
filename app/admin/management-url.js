@@ -3,6 +3,10 @@ export function managementUrl(tab, params = {}) {
   return "/member?" + query;
 }
 
+export function handoutAdminUrl(params = {}) {
+  return managementUrl("events", { section: "handouts", ...params });
+}
+
 export function conferenceTrendFilters({ trendYears, trendSeason }) {
   return {
     trendYears: trendYears === "5" ? "5" : "3",
