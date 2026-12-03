@@ -167,7 +167,7 @@ export function LectureRowActions({ lecture, edit, back }) {
     }
   }
   return <>
-    <div className="actions">
+    <div className="actions lectureAdminRowActions">
       <Link className="action secondary" href={edit}>수정</Link>
       <button className="secondary" disabled={pending} onClick={() => change(lecture.hidden ? "publish" : "hide")}>
         {lecture.hidden ? "다시 공개" : "비공개"}

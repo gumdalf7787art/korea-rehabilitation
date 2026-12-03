@@ -69,9 +69,11 @@ export default async function Reading({ params, searchParams }) {
       <section className="box">
         {f.mime.startsWith("video/") && (
           <Player
+            key={id}
             id={id}
             position={position?.seconds || 0}
             track={Boolean(m) && !f.hidden}
+            trackView={f.conferenceReplay && Boolean(m?.dues_paid_this_year) && !staff && !f.hidden}
             poster={f.thumbnail}
           />
         )}

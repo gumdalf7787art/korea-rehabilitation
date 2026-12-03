@@ -39,12 +39,10 @@ export default function LectureCards({ rows, listHref, signedIn, staff }) {
           </span>
           <span className="lectureCardDetails">
             <strong>{row.title}</strong>
-            <span className="lectureCardMeta">
-              {row.speaker && <span>{row.speaker}</span>}
-              {row.date && <time dateTime={row.date}>{row.date.replaceAll("-", ".")}</time>}
+            {(row.locked || row.boardHidden) && <span className="lectureCardMeta">
               {row.locked && <span>정회원 영상</span>}
               {row.boardHidden && <span>비공개</span>}
-            </span>
+            </span>}
           </span>
         </>;
         return <article key={row.path}>
@@ -70,7 +68,7 @@ export default function LectureCards({ rows, listHref, signedIn, staff }) {
         </div> : <div className="lectureDialogVideo">
           {selected.fileId
             ? <Player id={selected.fileId} position={selected.position} track={signedIn && !selected.boardHidden}
-                poster={selected.thumbnail} autoPlay />
+                trackView={signedIn && !staff && !selected.boardHidden} poster={selected.thumbnail} autoPlay />
             : <iframe title={selected.title} src={"https://www.youtube-nocookie.com/embed/" + selected.youtube + "?autoplay=1"}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
         </div>}

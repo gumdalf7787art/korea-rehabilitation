@@ -406,3 +406,16 @@ export async function rememberPosition(fid, seconds) {
     .bind(m.id, seconds, timestamp(), fid, Number(m.role === "staff" || Boolean(m.dues_paid_this_year)), Number(qualified(m)))
     .run();
 }
+
+export async function recordLectureView(fileId, playbackId) {
+  if (typeof fileId !== "string" || fileId.length > 100 || typeof playbackId !== "string"
+    || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(playbackId)) return;
+  const member = await currentMember();
+  if (!member?.dues_paid_this_year || member.role === "staff") return;
+  const { DB } = await portalEnv();
+  await DB.prepare(
+    `INSERT OR IGNORE INTO lecture_video_views(file_id,playback_id)
+     SELECT f.id,? FROM lecture_video_cards c JOIN files f ON f.id=c.file_id
+     WHERE c.file_id=? AND f.hidden=0 AND f.kind='lecture' AND f.mime LIKE 'video/%'`,
+  ).bind(playbackId, fileId).run();
+}

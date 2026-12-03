@@ -27,7 +27,10 @@ export default async function LectureManagement({ db, query }) {
   }
   const page = Math.max(1, Math.min(10000, Number.parseInt(query.vpage, 10) || 1));
   const perPage = 24;
-  const { results } = await db.prepare(lectureRecords + " ORDER BY f.created_at DESC,f.id LIMIT ? OFFSET ?")
+  const { results } = await db.prepare(
+    `SELECT lecture.*, (SELECT COUNT(*) FROM lecture_video_views WHERE file_id=lecture.id) AS view_count
+     FROM (${lectureRecords}) lecture ORDER BY lecture.created_at DESC,lecture.id LIMIT ? OFFSET ?`,
+  )
     .bind(perPage + 1, (page - 1) * perPage).all();
   return <section className="box stack">
     <div className="boardAdminHeading">
@@ -40,7 +43,9 @@ export default async function LectureManagement({ db, query }) {
       {results.slice(0, perPage).map((lecture) => <li key={lecture.id}>
         <div className="lectureAdminItem">
           <img className="lectureAdminThumb" src={lecture.thumbnail} alt="" loading="lazy" />
-          <div><strong>{lecture.name}</strong><p className="muted">{lecture.hidden ? "비공개" : "목록 공개 · 정회원 재생"}</p></div>
+          <div><strong>{lecture.name}</strong><p className="muted">
+            {lecture.hidden ? "비공개" : "목록 공개 · 정회원 재생"} · 조회수 {Number(lecture.view_count).toLocaleString("ko-KR")}회
+          </p></div>
         </div>
         <LectureRowActions lecture={{ id: lecture.id, name: lecture.name, hidden: Boolean(lecture.hidden) }}
           edit={path({ video: lecture.id })} back={back} />
