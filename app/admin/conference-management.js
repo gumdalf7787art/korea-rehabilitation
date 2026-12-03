@@ -29,6 +29,7 @@ function eventStatus(event, now) {
 
 function ConferenceNavigation({ section }) {
   return (
+    <>
     <nav className="conferenceManagementNav" aria-label="학술대회 관리 메뉴">
       {Object.entries(sectionNames).map(([key, title]) => {
         const Icon = icons[key];
@@ -38,6 +39,8 @@ function ConferenceNavigation({ section }) {
         </Link>;
       })}
     </nav>
+    <div className="actions"><Link className="action secondary" href="/admin/handouts">학술대회 강의안 관리</Link></div>
+    </>
   );
 }
 
