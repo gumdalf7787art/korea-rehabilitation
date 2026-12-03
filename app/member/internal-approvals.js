@@ -144,7 +144,7 @@ async function ApprovalSettingsPanel({ db }) {
   const submitter = members.find((member) => member.id === settings.submitterId);
   return <section className="box stack">
     <h2>총무팀 권한 설정</h2>
-    <p className="muted">총무팀에 추가한 회원은 모든 내부 결재 문서를 볼 수 있습니다. 상신 담당자를 선택하고, 결재할 사람만 결재권자로 체크하세요.</p>
+    <p className="muted">총무팀에 추가한 회원은 모든 내부 결재 문서를 볼 수 있습니다. 상신 담당자를 선택하고, 결재할 사람을 결재권자로 체크하세요. 새 결재 문서에는 상신 시점에 지정된 결재권자가 모두 표시됩니다.</p>
     <ApprovalTeamForm key={settings.revision} revision={settings.revision} initialMembers={members} initialSubmitter={submitter?.id} />
   </section>;
 }

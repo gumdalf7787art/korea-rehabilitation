@@ -163,8 +163,8 @@ export function ApprovalDecisionForm({ documentId, backHref, steps, mayDecide })
   const [rejecting, setRejecting] = useState(false);
   const rejectTrigger = useRef(null);
   return <><form action={action} onReset={keepDraft} className="approvalDecision" aria-label="결재 진행" aria-busy={pending}>
-    <h3>결재권자</h3>
-    <ul className="approvalSteps">{steps.map((step) => <li key={step.position}>
+    <div className="approvalReviewerHeading"><h3>결재권자</h3><span>{steps.length}명</span></div>
+    <ul className="approvalSteps">{steps.map((step) => <li key={step.position} data-mine={step.mine}>
       <label>
         <input type="checkbox" name={step.mine ? "myStep" : undefined} value="confirmed"
           disabled={!mayDecide || !step.mine || pending}
@@ -173,7 +173,7 @@ export function ApprovalDecisionForm({ documentId, backHref, steps, mayDecide })
         <span><strong>{step.name}{step.mine && " (나)"}</strong><small>{step.role}{step.date && ` · ${step.date}`}</small></span>
       </label>
       <span className="approvalBadge" data-status={step.status}>{step.statusLabel}</span>
-      {step.note && <p className="approvalStepNote">{step.note}</p>}
+      {step.note && <p className="approvalStepNote"><strong>{step.status === "rejected" ? "반려 사유" : "결재 의견"}</strong>{"\n"}{step.note}</p>}
     </li>)}</ul>
     {mayDecide && <>
       <details><summary>결재 의견 (선택)</summary>

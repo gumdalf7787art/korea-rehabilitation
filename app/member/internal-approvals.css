@@ -46,6 +46,8 @@
 .approvalReviewPanel { width: min(100%, 355px); margin-left: auto; box-sizing: border-box; border-radius: 10px; padding: 14px; background: var(--brand-tint); }
 .approvalDecision { display: grid; gap: 10px; }
 .approvalDecision h3, .approvalFiles h3 { margin: 0; }
+.approvalReviewerHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.approvalReviewerHeading span { color: var(--muted); font-size: 13px; }
 .approvalDecision summary { cursor: pointer; font-size: 13px; }
 .approvalDecision textarea { margin-top: 7px; width: 100%; }
 .portal.approvalRejectionDialog { width: min(480px, calc(100% - 24px)); }
@@ -68,6 +70,8 @@
   display: grid; gap: 8px; align-items: center;
 }
 .approvalSteps > li { grid-template-columns: 1fr auto; }
+.approvalSteps > li[data-mine="true"] { border-color: #8598b2; }
+.approvalSteps .approvalBadge[data-status="approved"] { background: #e3edf7; color: #19395e; }
 .approvalSteps label { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
 .approvalStepNote { grid-column: 1/-1; margin: 0; }
 .approvalTeam > li { grid-template-columns: minmax(0,1fr) auto auto; }
