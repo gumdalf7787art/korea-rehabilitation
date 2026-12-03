@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { FilePlus2, Settings2 } from "lucide-react";
 import { dateKR, id } from "../../lib/portal";
-import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalSettingsPath, approvalStates, approvalVisibility, readableApproval } from "../../lib/internal-approvals";
-import { ApprovalCompletionNotice, ApprovalDecisionForm, ApprovalLineForm, ApprovalSubmissionForm, ApprovalSubmitterForm } from "./approval-forms";
+import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalSettingsPath, approvalStates, approvalTeamMembers } from "../../lib/internal-approvals";
+import { ApprovalCompletionNotice, ApprovalDecisionForm, ApprovalSubmissionForm, ApprovalTeamForm } from "./approval-forms";
 import { Empty, Field } from "./ui";
 import "./internal-approvals.css";
 
 const notices = {
-  "line-saved": "결재 라인을 저장했습니다.",
-  "submitter-saved": "상신 담당자를 저장했습니다.",
+  "team-saved": "총무팀 권한을 저장했습니다.",
   decided: "결재 결과를 저장했습니다.",
 };
 const pageSize = 20;
@@ -20,27 +19,30 @@ function StateBadge({ status, children }) {
 }
 
 async function ApprovalList({ db, query, member, access, searching }) {
-  const status = searching ? (typeof query.status === "string" && Object.hasOwn(approvalStates, query.status) ? query.status : "") : "pending";
+  const status = searching && typeof query.status === "string" && Object.hasOwn(approvalStates, query.status) ? query.status : "";
   const q = searching && typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const from = searching ? validDate(query.from) : "", to = searching ? validDate(query.to) : "";
   const invalidPeriod = Boolean(from && to && from > to);
   const page = Math.max(1, Math.min(10000, Number.parseInt(query.p, 10) || 1));
-  const filterDate = status === "approved" || status === "rejected" ? "d.decided_at" : "d.submitted_at";
-  const { results } = invalidPeriod ? { results: [] } : await db.prepare(`SELECT d.id,d.title,substr(d.body,1,160) AS preview,d.author_label,d.author_name,d.status,d.submitted_at,d.decided_at,
+  const filterDate = status === "approved" || status === "rejected" ? "decided_at" : "submitted_at";
+  const { results } = invalidPeriod ? { results: [] } : await db.prepare(`WITH summaries AS (
+    SELECT d.id,d.title,substr(d.body,1,160) AS preview,d.author_label,d.author_name,d.status,d.submitted_at,d.decided_at,
       (SELECT COUNT(*) FROM approval_steps WHERE document_id=d.id AND status='approved') AS approvals,
       (SELECT COUNT(*) FROM approval_steps WHERE document_id=d.id) AS steps,
       EXISTS(SELECT 1 FROM approval_steps WHERE document_id=d.id AND member_id=?2 AND status='pending') AS awaiting_me
-    FROM approval_documents d WHERE ${approvalVisibility}
-    AND (?1='' OR d.status=?1) AND instr(lower(d.title),lower(?4))>0
-    AND (?5='' OR date(${filterDate},'+9 hours')>=?5) AND (?6='' OR date(${filterDate},'+9 hours')<=?6)
-    ORDER BY ${filterDate} DESC,d.id LIMIT ?7 OFFSET ?8`)
-    .bind(status, member.id, Number(access.superadmin), q, from, to, pageSize + 1, (page - 1) * pageSize).all();
+    FROM approval_documents d WHERE instr(lower(d.title),lower(?3))>0
+    AND (?4='' OR date(${filterDate},'+9 hours')>=?4) AND (?5='' OR date(${filterDate},'+9 hours')<=?5)
+  ), documents AS (
+    SELECT summaries.*,CASE WHEN status='pending' AND steps=0 THEN 'shared' ELSE status END AS display_status FROM summaries
+  ) SELECT * FROM documents WHERE (?1='' OR display_status=?1)
+    ORDER BY ${filterDate} DESC,id DESC LIMIT ?6 OFFSET ?7`)
+    .bind(status, member.id, q, from, to, pageSize + 1, (page - 1) * pageSize).all();
   const source = searching ? approvalSearchPath : approvalPath;
   const href = (p) => source + "&" + new URLSearchParams(searching ? { status, q, from, to, p } : { p });
   return <section className="box stack">
     <div className="approvalDetailHeading">
-      <h2>{searching ? "문서 검색" : "결재 중인 문서"}</h2>
-      {!searching && (access.submit || access.superadmin) && <Link className="action approvalNew" href={newPath}><FilePlus2 size={17} /> 새 문서 작성</Link>}
+      <h2>{searching ? "문서 검색" : "최근 문서"}</h2>
+      {!searching && access.submit && <Link className="action approvalNew" href={newPath}><FilePlus2 size={17} /> 새 문서 작성</Link>}
     </div>
     {searching && <><form className="approvalSearch" action="/member">
       <input type="hidden" name="view" value="approvals" />
@@ -56,15 +58,16 @@ async function ApprovalList({ db, query, member, access, searching }) {
     </form>
     <p className="muted">기간은 한국 시간 기준입니다. 완료·반려 목록은 처리일, 전체·진행 중 목록은 상신일로 검색합니다.</p></>}
     {invalidPeriod ? <p className="approvalError" role="alert">종료일은 시작일과 같거나 이후여야 합니다.</p>
-      : !results.length ? <Empty>{searching ? "검색 조건에 맞는 결재 문서가 없습니다." : "결재 중인 문서가 없습니다."}</Empty>
+      : !results.length ? <Empty>{searching ? "검색 조건에 맞는 문서가 없습니다." : "등록된 문서가 없습니다."}</Empty>
       : <div className="approvalTableScroll"><table className="approvalDocuments">
         <thead><tr><th scope="col">제목</th><th scope="col">상신자</th><th scope="col">결재 상태</th><th scope="col">상신일</th></tr></thead>
         <tbody>{results.slice(0, pageSize).map((doc) => <tr key={doc.id}>
           <td><Link className="approvalDocumentTitle" href={href(page) + "&document=" + doc.id}>{doc.title}</Link>
             <p className="muted approvalPreview">{doc.preview}</p></td>
           <td>{doc.author_name}<span className="muted approvalTableSub">{doc.author_label}</span></td>
-          <td><StateBadge status={doc.status} />
-            <span className="muted approvalTableSub">{doc.approvals}/{doc.steps} 승인{doc.status === "pending" && doc.awaiting_me ? " · 내 결재 대기" : ""}</span></td>
+          <td><StateBadge status={doc.display_status} />
+            {!!doc.steps && <span className="muted approvalTableSub">{doc.approvals}/{doc.steps} 승인
+              {access.review && doc.status === "pending" && doc.awaiting_me ? " · 내 결재 대기" : ""}</span>}</td>
           <td>{dateKR(doc.submitted_at)}{doc.decided_at && <span className="muted approvalTableSub">처리 {dateKR(doc.decided_at)}</span>}</td>
         </tr>)}</tbody>
       </table></div>}
@@ -76,21 +79,23 @@ async function ApprovalList({ db, query, member, access, searching }) {
 }
 
 async function ApprovalDetail({ db, member, access, documentId, backHref, submitted }) {
-  const doc = approvalIdPattern.test(documentId) ? await readableApproval(db, documentId, member.id, access.superadmin) : null;
+  const doc = approvalIdPattern.test(documentId) ? await db.prepare("SELECT * FROM approval_documents WHERE id=?").bind(documentId).first() : null;
   if (!doc) return <section className="box"><Empty>결재 문서를 찾을 수 없습니다.</Empty><Link href={backHref}>목록으로</Link></section>;
   const [{ results: steps }, { results: files }] = await Promise.all([
     db.prepare("SELECT * FROM approval_steps WHERE document_id=? ORDER BY position").bind(doc.id).all(),
     db.prepare("SELECT id,name,size FROM approval_attachments WHERE document_id=? ORDER BY name,id").bind(doc.id).all(),
   ]);
-  const mayDecide = doc.status === "pending" && steps.some((step) => step.member_id === member.id && step.status === "pending");
+  const shared = doc.status === "pending" && !steps.length;
+  const mayDecide = access.review && doc.author_id !== member.id && doc.status === "pending"
+    && steps.some((step) => step.member_id === member.id && step.status === "pending");
   return <>
     <section className="box stack">
-      {submitted && doc.author_id === member.id && <ApprovalCompletionNotice />}
-      <div className="approvalDetailHeading"><h2>{doc.title}</h2><StateBadge status={doc.status} /></div>
+      {submitted && doc.author_id === member.id && <ApprovalCompletionNotice shared={shared} />}
+      <div className="approvalDetailHeading"><h2>{doc.title}</h2><StateBadge status={shared ? "shared" : doc.status} /></div>
       <p className="muted">{doc.author_label} {doc.author_name} · 상신 {dateKR(doc.submitted_at)}
         {doc.decided_at && " · 처리 " + dateKR(doc.decided_at)}</p>
     </section>
-    <section className="box stack">
+    {!!steps.length && <section className="box stack">
       <h2>결재 라인 및 진행 상황</h2>
       <ul className="approvalSteps">{steps.map((step) => <li key={step.position}>
         <div><strong>{step.role_label} · {step.member_name}</strong>
@@ -102,7 +107,7 @@ async function ApprovalDetail({ db, member, access, documentId, backHref, submit
         {step.note && <p className="approvalStepNote">{step.note}</p>}
       </li>)}</ul>
       {mayDecide && <ApprovalDecisionForm documentId={doc.id} />}
-    </section>
+    </section>}
     <section className="box stack">
       <h2>문서 내용</h2>
       <div className="approvalBody">{doc.body}</div>
@@ -120,59 +125,20 @@ async function ApprovalDetail({ db, member, access, documentId, backHref, submit
 
 async function ApprovalSettingsPanel({ db }) {
   const settings = await approvalSettings(db);
-  const ids = [settings.submitter_id, ...settings.approvers.map(({ memberId }) => memberId)].filter(Boolean);
-  const { results } = ids.length ? await db.prepare(`SELECT id,name,nickname,username FROM members
-    WHERE id IN (${ids.map(() => "?").join(",")}) AND withdrawn_at IS NULL`).bind(...ids).all() : { results: [] };
-  const memberById = new Map(results.map((member) => [member.id, member]));
-  const submitter = memberById.get(settings.submitter_id);
-  const approvers = settings.approvers.map((role) => ({ ...role, member: memberById.get(role.memberId) }));
-  const name = (member) => member.nickname && member.nickname !== member.name ? `${member.name} (${member.nickname})` : member.name;
-  return <>
-    <section className="box stack">
-      <h2>결재 권한 현황</h2>
-      <div className="approvalRoleSummary">
-        <div className="stack">
-          <h3>상신 담당자</h3>
-          {submitter ? <p><strong>{name(submitter)}</strong> · {settings.submitter_label} <span className="muted">({submitter.username})</span></p>
-            : <p className="muted">{settings.submitter_id ? "다시 지정 필요" : "지정된 담당자 없음"}</p>}
-          {submitter && <p className="muted">{approvers.length ? "새 문서 작성 및 상신 권한" : "새 문서 작성 가능 · 결재 라인 설정 대기"}</p>}
-        </div>
-        <div className="stack">
-          <h3>결재 라인</h3>
-          {approvers.length ? <ul>{approvers.map(({ memberId, label, member }) => <li key={memberId}>
-            <strong>{label}</strong> · {member ? <>{name(member)} <span className="muted">({member.username})</span></> : "다시 지정 필요"}
-          </li>)}</ul> : <p className="muted">지정된 결재자 없음</p>}
-        </div>
-      </div>
-    </section>
-    <section className="box stack" id="approval-submitter">
-      <h2>상신 담당자 설정</h2>
-      <p className="muted">새 문서를 작성하고 올릴 회원을 지정하세요.</p>
-      <ApprovalSubmitterForm key={settings.submitter_revision || "new"} revision={settings.submitter_revision}
-        label={settings.submitter_label} member={submitter} />
-    </section>
-    <section className="box stack" id="approval-line">
-      <h2>결재 라인 설정</h2>
-      <p className="muted">새 문서에서 승인·반려할 회원을 지정하세요. 결재는 각자 처리할 수 있습니다.</p>
-      <ApprovalLineForm key={settings.line_revision || "new"} revision={settings.line_revision} approvers={approvers} />
-    </section>
-  </>;
-}
-
-async function NewApprovalForm({ db, access }) {
-  if (!access.submit) return <>
-    <p className="muted">지정된 상신 담당자가 새 문서를 작성할 수 있습니다.</p>
-    <div className="actions"><Link className="action secondary" href={approvalSettingsPath + "#approval-submitter"}>상신 담당자 확인</Link></div>
-  </>;
-  const settings = await approvalSettings(db);
-  return <ApprovalSubmissionForm documentId={id()} hasReviewers={settings.approvers.length > 0}
-    settingsHref={access.superadmin ? approvalSettingsPath + "#approval-line" : undefined} />;
+  const members = await approvalTeamMembers(db, settings.members);
+  const submitter = members.find((member) => member.id === settings.submitterId);
+  return <section className="box stack">
+    <h2>총무팀 권한 설정</h2>
+    <p className="muted">총무팀에 추가한 회원은 모든 내부 결재 문서를 볼 수 있습니다. 상신 담당자를 선택하고, 결재할 사람만 결재권자로 체크하세요.</p>
+    <ApprovalTeamForm key={settings.revision} revision={settings.revision} initialMembers={members} initialSubmitter={submitter?.id} />
+  </section>;
 }
 
 export default function InternalApprovals({ db, member, access, query }) {
+  if (!access.visible) return null;
   const searching = query.approvalTab === "search" || (!query.approvalTab && ["status", "q", "from", "to"].some((key) => Object.hasOwn(query, key)));
   const tab = query.approvalTab === "line" && access.superadmin ? "line"
-    : query.approvalTab === "new" && (access.submit || access.superadmin) ? "new" : searching ? "search" : "list";
+    : query.approvalTab === "new" && access.submit ? "new" : searching ? "search" : "list";
   const documentId = typeof query.document === "string" ? query.document : "";
   const note = Object.hasOwn(notices, query.approvalNote) ? notices[query.approvalNote] : null;
   const backParams = new URLSearchParams();
@@ -186,12 +152,12 @@ export default function InternalApprovals({ db, member, access, query }) {
         <Link href={approvalPath} aria-current={tab === "list" || tab === "new" ? "page" : undefined}>문서 결재</Link>
         <Link href={approvalSearchPath} aria-current={tab === "search" ? "page" : undefined}>문서 검색</Link>
       </nav>
-      {access.superadmin && <Link className="action secondary approvalNew" href={approvalSettingsPath} aria-current={tab === "line" ? "page" : undefined}><Settings2 size={16} /> 결재 권한 설정</Link>}
+      {access.superadmin && <Link className="action secondary approvalNew" href={approvalSettingsPath} aria-current={tab === "line" ? "page" : undefined}><Settings2 size={16} /> 총무팀 권한 설정</Link>}
     </div>
     {note && <p className="notice" role="status">{note}</p>}
     {tab === "line" ? <ApprovalSettingsPanel db={db} />
       : tab === "new" ? <section className="box stack"><h2>새 문서 작성</h2>
-        <NewApprovalForm db={db} access={access} />
+        <ApprovalSubmissionForm documentId={id()} />
       </section>
       : documentId ? <ApprovalDetail db={db} member={member} access={access} documentId={documentId} backHref={backHref}
         submitted={query.approvalNote === "submitted"} />
