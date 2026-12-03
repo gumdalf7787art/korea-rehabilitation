@@ -40,9 +40,9 @@ async function ApprovalList({ db, query, member, access, searching }) {
   const source = searching ? approvalSearchPath : approvalPath;
   const href = (p) => source + "&" + new URLSearchParams(searching ? { status, q, from, to, p } : { p });
   return <section className="box stack">
-    <div className="approvalDetailHeading">
+    <div className="approvalDetailHeading approvalListHeading">
       <h2>{searching ? "문서 검색" : "최근 문서"}</h2>
-      {!searching && access.submit && <Link className="action approvalNew" href={newPath}><FilePlus2 size={17} /> 새 문서 작성</Link>}
+      {!searching && access.submit && <Link className="action approvalNew approvalCompose" href={newPath}><FilePlus2 size={17} /> 새 문서 작성</Link>}
     </div>
     {searching && <><form className="approvalSearch" action="/member">
       <input type="hidden" name="view" value="approvals" />
