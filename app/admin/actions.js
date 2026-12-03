@@ -9,6 +9,7 @@ import {
   timestamp,
   withNote,
 } from "../../lib/portal";
+import { sendTicketSms } from "../../lib/conference-qr-sms";
 import { memberReportYear } from "../../lib/member-management";
 import { conferenceTrendFilters, managementUrl } from "./management-url";
 const back = managementUrl;
@@ -62,14 +63,16 @@ export async function confirmRegistration(form) {
     ...(filter === "unpaid" && { filter }), ...(query && { q: query }), ...(page > 1 && { p: page }),
     ...conferenceTrendFilters({ trendYears: fields(form, "trendYears"), trendSeason: fields(form, "trendSeason") }),
   } : {});
+  if (type === "ticket" && conference) withNote(destination, await sendTicketSms(await portalEnv(), reg, conference));
   if (!conference || !["paid", "attended"].includes(type)) withNote(destination, "invalid");
   const stmt =
     type === "paid"
       ? "UPDATE registrations SET paid_at=? WHERE id=? AND event_id=? AND status='registered' AND fee>0 AND paid_at IS NULL"
-      : "UPDATE registrations SET attended_at=? WHERE id=? AND event_id=? AND status='registered' AND attended_at IS NULL AND EXISTS(SELECT 1 FROM events WHERE id=registrations.event_id AND starts_at<=?)";
+      : "UPDATE registrations SET attended_at=? WHERE id=? AND event_id=? AND status='registered' AND qr_token IS NOT NULL AND attended_at IS NULL AND EXISTS(SELECT 1 FROM events WHERE id=registrations.event_id AND starts_at<=?)";
   const now = timestamp(),
-    args = type === "paid" ? [now, reg, conference] : [now, reg, conference, now];
+    args = type === "paid" ? [now, reg, conference] : [now.slice(0,16)+":00.000Z", reg, conference, now];
   const { meta } = await DB.prepare(stmt).bind(...args).run();
+  if (type === "paid" && meta.changes) withNote(destination, await sendTicketSms(await portalEnv(), reg, conference));
   withNote(destination, meta.changes ? "saved" : "unavailable");
 }
 export async function respond(form) {

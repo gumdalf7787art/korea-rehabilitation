@@ -26,7 +26,7 @@ export async function GET(request, { params }) {
     return Response.json({ error: "명부를 내려받을 관리자 권한이 필요합니다." }, { status: 403, headers });
   }
   const view = new URL(request.url).searchParams.get("view");
-  if (view !== "all" && view !== "unpaid") {
+  if (!["all","unpaid","attendance"].includes(view)) {
     return Response.json({ error: "내려받을 명부 종류를 확인해 주세요." }, { status: 400, headers });
   }
   const { id } = await params;
@@ -38,6 +38,9 @@ export async function GET(request, { params }) {
   const unpaid = view === "unpaid";
   const sheet = unpaid ? "미납 신청" : "전체 신청";
   const rows = await getConferenceRosterForExport(DB, conference.id, unpaid);
+  if(view==="attendance") return downloadWorkbook({filename:conference.title+"_출결",fallback:"conference-attendance",sheet:"출결",
+    columns:[["이름",16],["면허번호",18],["학술대회 이름",48],["입장시간",22],["퇴장시간",22]],
+    rows:rows.filter(row=>row.status==="registered").map(row=>[text(row.name),text(row.license),text(conference.title),koreanDate(row.attended_at),koreanDate(row.departed_at)])});
   return downloadWorkbook({
     filename: `${Array.from(conference.title).slice(0, 75).join("")}_${sheet}_명부`,
     fallback: "conference-roster-" + view,

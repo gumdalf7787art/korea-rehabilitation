@@ -92,6 +92,7 @@ function ConferenceSummary({ event, now, pane, unpaid, trend }) {
         <div><dt>미납 인원</dt><dd>{event.unpaid.toLocaleString("ko-KR")}명</dd></div>
       </dl>
       <div className="actions conferenceAdminActions">
+        <Link className="action" href={"/admin/desk/"+encodeURIComponent(event.id)}>QR등록 페이지</Link>
         <Link className="action" href={url({ conference: event.id, pane: "roster", ...trend })} aria-current={pane === "roster" && !unpaid ? "page" : undefined}>
           <Users size={17} aria-hidden="true" /> 등록 명부 보기
         </Link>
@@ -129,7 +130,7 @@ function TrendFields({ trend }) {
 
 function RosterRow({ row, event, now, off, query, unpaid, trend }) {
   const isUnpaid = row.status === "registered" && row.fee > 0 && !row.paid_at;
-  const canAttend = row.status === "registered" && !row.attended_at && event.starts_at <= now;
+  const canAttend = row.has_ticket && !row.attended_at && event.starts_at <= now;
   return (
     <li>
       <div className="conferenceRosterRowHead">
@@ -143,10 +144,11 @@ function RosterRow({ row, event, now, off, query, unpaid, trend }) {
       <dl className="conferenceRosterDetails">
         {[["휴대전화", row.phone], ["의사면허번호", row.license], ["소속", row.organization], ["이메일", row.email],
           ["등록 구분", row.registration_category], ["등록비", money(row.fee)],
-          ["입금 확인", row.paid_at && dateKR(row.paid_at)], ["출석 확인", row.attended_at && dateKR(row.attended_at)]]
+          ["입금 확인", row.paid_at && dateKR(row.paid_at)], ["입장 시간", row.attended_at && dateKR(row.attended_at)], ["퇴소 시간", row.departed_at && dateKR(row.departed_at)],
+          ["QR 문자", row.has_ticket && (row.qr_sms==="sent"?"발송 접수":row.qr_sms==="failed"?"발송 실패":row.qr_sms?"발송 결과 확인 필요":"미발송")]]
           .filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      {(isUnpaid || canAttend) && <form action={confirmRegistration} className="actions">
+      {(isUnpaid || canAttend || row.has_ticket) ? <form action={confirmRegistration} className="actions">
         <input type="hidden" name="registration" value={row.id} />
         <input type="hidden" name="conference" value={event.id} />
         <input type="hidden" name="filter" value={unpaid ? "unpaid" : ""} />
@@ -154,8 +156,9 @@ function RosterRow({ row, event, now, off, query, unpaid, trend }) {
         <input type="hidden" name="p" value={off / per + 1} />
         <TrendFields trend={trend} />
         {isUnpaid && <button name="type" value="paid">입금 확인</button>}
-        {canAttend && <button name="type" value="attended" className="secondary">출석 확인</button>}
-      </form>}
+        {Boolean(row.has_ticket) && (!row.qr_sms || row.qr_sms==="failed") && <button name="type" value="ticket">QR 문자 보내기</button>}
+        {Boolean(canAttend) && <button name="type" value="attended" className="secondary">출석 확인</button>}
+      </form> : null}
     </li>
   );
 }
