@@ -147,14 +147,15 @@ export function ApprovalEditForm({ document, backHref, cancelHref }) {
 export function ApprovalDeleteForm({ documentId, backHref }) {
   const [confirming, setConfirming] = useState(false);
   const [state, action, pending] = useActionState(deleteApproval.bind(null, documentId, backHref), null);
+  if (!confirming) return <div className="actions">
+    <button type="button" className="secondary approvalReject" onClick={() => setConfirming(true)}>삭제</button>
+  </div>;
   return <form action={action} className="stack">
-    {confirming && <p className="approvalError" role="status">이 문서를 삭제하시겠습니까?</p>}
+    <p className="approvalError" role="status">이 문서를 삭제하시겠습니까?</p>
     <ErrorText state={state} />
     <div className="actions">
-      {confirming ? <>
-        <button type="submit" className="secondary approvalReject" disabled={pending}>{pending ? "삭제 중…" : "삭제 확인"}</button>
-        <button type="button" className="secondary" disabled={pending} onClick={() => setConfirming(false)}>취소</button>
-      </> : <button type="button" className="secondary approvalReject" onClick={() => setConfirming(true)}>삭제</button>}
+      <button type="submit" className="secondary approvalReject" disabled={pending}>{pending ? "삭제 중…" : "삭제 확인"}</button>
+      <button type="button" className="secondary" disabled={pending} onClick={() => setConfirming(false)}>취소</button>
     </div>
   </form>;
 }
