@@ -9,6 +9,7 @@ import "./internal-approvals.css";
 const notices = {
   "team-saved": "총무팀 권한을 저장했습니다.",
   decided: "결재 결과를 저장했습니다.",
+  rejected: "문서를 반려했습니다.",
   edited: "문서를 수정했습니다.",
   deleted: "문서를 삭제했습니다.",
 };
@@ -112,17 +113,15 @@ async function ApprovalDetail({ db, member, access, documentId, backHref, submit
     statusLabel: step.status === "approved" ? "승인" : step.status === "rejected" ? "반려" : doc.status === "rejected" ? "미진행" : "미결재",
   }));
   return <>
+    {reviewers.length > 0 && <aside className="approvalReviewPanel">
+      <ApprovalDecisionForm key={doc.id} documentId={doc.id} backHref={backHref} steps={reviewers} mayDecide={mayDecide} />
+    </aside>}
     <section className="box stack">
       {submitted && doc.author_id === member.id && <ApprovalCompletionNotice shared={shared} />}
       <div className="approvalDetailHeading"><h2>{doc.title}</h2><StateBadge status={shared ? "shared" : doc.status} /></div>
       <p className="muted approvalDocumentMeta">{doc.author_label} {doc.author_name} · {shared ? "공유" : "상신"} {dateKR(doc.submitted_at)}
         {doc.decided_at && " · 처리 " + dateKR(doc.decided_at)}</p>
-      <div className="approvalDocumentContent" data-review={reviewers.length > 0}>
-        {reviewers.length > 0 && <aside className="approvalReviewPanel">
-          <ApprovalDecisionForm key={doc.id} documentId={doc.id} backHref={backHref} steps={reviewers} mayDecide={mayDecide} />
-        </aside>}
-        <div className="approvalBody">{doc.body}</div>
-      </div>
+      <div className="approvalBody">{doc.body}</div>
       {files.length > 0 && <div className="approvalFiles">
         <h3>첨부 파일</h3>
         <ul className="approvalAttachments">{files.map((file) => <li key={file.id}>

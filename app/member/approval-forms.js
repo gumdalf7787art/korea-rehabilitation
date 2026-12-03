@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Field } from "./ui";
 import { decideApproval, deleteApproval, editApproval, saveApprovalTeam, submitApproval } from "./approval-actions";
 
@@ -132,10 +133,36 @@ export function ApprovalSubmissionForm({ documentId }) {
   </form>;
 }
 
+function ApprovalRejectionDialog({ documentId, backHref, onClose }) {
+  const dialog = useRef(null);
+  const titleId = useId();
+  const [state, action, pending] = useActionState(decideApproval.bind(null, documentId, backHref), null);
+
+  return <dialog className="portal memberRecordDialog approvalRejectionDialog" aria-labelledby={titleId}
+    ref={(element) => {
+      dialog.current = element;
+      if (element && !element.open) element.showModal();
+    }} onClose={onClose} onCancel={(event) => { if (pending) event.preventDefault(); }}>
+    <h2 id={titleId}>문서 반려</h2>
+    <form action={action} onReset={keepDraft} className="stack" aria-busy={pending}>
+      <input type="hidden" name="operation" value="rejected" />
+      <input type="hidden" name="myStep" value="confirmed" />
+      <Field title="반려 사유"><textarea name="decisionNote" rows={5} maxLength={2000} required autoFocus /></Field>
+      <ErrorText state={state} />
+      <div className="actions">
+        <button type="button" className="secondary" disabled={pending} onClick={() => dialog.current?.close()}>취소</button>
+        <button type="submit" className="secondary approvalReject" disabled={pending}>{pending ? "반려 중…" : "반려"}</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 export function ApprovalDecisionForm({ documentId, backHref, steps, mayDecide }) {
   const [state, action, pending] = useActionState(decideApproval.bind(null, documentId, backHref), null);
   const [selected, setSelected] = useState(false);
-  return <form action={action} onReset={keepDraft} className="approvalDecision" aria-label="결재 진행" aria-busy={pending}>
+  const [rejecting, setRejecting] = useState(false);
+  const rejectTrigger = useRef(null);
+  return <><form action={action} onReset={keepDraft} className="approvalDecision" aria-label="결재 진행" aria-busy={pending}>
     <h3>결재권자</h3>
     <ul className="approvalSteps">{steps.map((step) => <li key={step.position}>
       <label>
@@ -149,16 +176,23 @@ export function ApprovalDecisionForm({ documentId, backHref, steps, mayDecide })
       {step.note && <p className="approvalStepNote">{step.note}</p>}
     </li>)}</ul>
     {mayDecide && <>
-      <details><summary>결재 의견 (반려 시 필수)</summary>
+      <details><summary>결재 의견 (선택)</summary>
         <textarea aria-label="결재 의견" name="decisionNote" rows={3} maxLength={2000} />
       </details>
       <ErrorText state={state} />
       <div className="actions">
-        <button name="operation" value="approved" disabled={!selected || pending}>결재</button>
-        <button name="operation" value="rejected" className="secondary approvalReject" disabled={!selected || pending}>반려</button>
+        <button type="submit" name="operation" value="approved" disabled={!selected || pending}>결재</button>
+        <button ref={rejectTrigger} type="button" className="secondary approvalReject" aria-haspopup="dialog"
+          disabled={!selected || pending} onClick={() => setRejecting(true)}>반려</button>
       </div>
     </>}
-  </form>;
+  </form>
+  {mayDecide && rejecting && createPortal(
+    <ApprovalRejectionDialog documentId={documentId} backHref={backHref} onClose={() => {
+      setRejecting(false);
+      rejectTrigger.current?.focus();
+    }} />, document.body,
+  )}</>;
 }
 
 export function ApprovalEditForm({ document, backHref, cancelHref }) {

@@ -106,7 +106,7 @@ export async function decideApproval(documentId, backHref, _state, form) {
         AND json_extract(a.value,'$.memberId')=?2 AND json_extract(a.value,'$.reviewer')=1)`)
     .bind(documentId, member.id, operation, note, timestamp()).run();
   if (!change.meta.changes) return result("이미 처리했거나 현재 결재할 수 없는 문서입니다.");
-  redirect(listDestination(backHref) + "&document=" + documentId + "&approvalNote=decided");
+  redirect(listDestination(backHref) + "&document=" + documentId + "&approvalNote=" + (operation === "rejected" ? "rejected" : "decided"));
 }
 
 async function manageableDocument(documentId) {

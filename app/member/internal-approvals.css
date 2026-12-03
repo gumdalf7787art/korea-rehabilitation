@@ -42,14 +42,15 @@
 .approvalCompletion p { margin-top: 8px; }
 .approvalBody, .approvalStepNote { white-space: pre-wrap; overflow-wrap: anywhere; }
 .approvalDocumentMeta { margin: 0; }
-.approvalDocumentContent { display: grid; gap: 24px; align-items: start; }
-.approvalDocumentContent[data-review="true"] { grid-template-columns: minmax(0, 1fr) minmax(225px, 34%); }
-.approvalBody { grid-column: 1; grid-row: 1; padding: 10px 0; }
-.approvalReviewPanel { grid-column: 2; grid-row: 1; border-radius: 10px; padding: 14px; background: var(--brand-tint); }
+.approvalBody { padding: 10px 0; }
+.approvalReviewPanel { width: min(100%, 355px); margin-left: auto; box-sizing: border-box; border-radius: 10px; padding: 14px; background: var(--brand-tint); }
 .approvalDecision { display: grid; gap: 10px; }
 .approvalDecision h3, .approvalFiles h3 { margin: 0; }
 .approvalDecision summary { cursor: pointer; font-size: 13px; }
 .approvalDecision textarea { margin-top: 7px; width: 100%; }
+.portal.approvalRejectionDialog { width: min(480px, calc(100% - 24px)); }
+.portal.approvalRejectionDialog .actions { justify-content: flex-end; }
+.approvalRejectionDialog .approvalError { text-align: left; margin: 0; }
 .approvalFiles { border-top: 1px solid var(--line); padding-top: 16px; }
 .approvalAttachments { list-style: none; padding: 0; margin: 8px 0 0; }
 .approvalAttachments a { overflow-wrap: anywhere; }
@@ -78,10 +79,6 @@
 .portal .approvalMemberResults button { width: 100%; min-height: 35px; padding: 5px 8px; text-align: left; border: 0; border-radius: 4px; overflow-wrap: anywhere; }
 @media (max-width: 1100px) {
   .approvalSearch { grid-template-columns: repeat(2, minmax(0,1fr)); }
-}
-@media (max-width: 880px) {
-  .approvalDocumentContent[data-review="true"] { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .approvalReviewPanel, .approvalBody { grid-row: auto; grid-column: 1; }
 }
 @media (max-width: 430px) {
   .approvalSearch { grid-template-columns: 1fr; }
