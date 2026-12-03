@@ -22,6 +22,7 @@ import { Empty, Field, Note } from "../member/ui";
 import { respond, toggleFile, upload } from "./actions";
 import MemberManagement from "./member-management";
 import ConferenceManagement from "./conference-management";
+import LectureManagement from "./lecture-management";
 const per = 30;
 function Pager({ page, more, tab, query, board, kind }) {
   const url = (p) =>
@@ -107,6 +108,10 @@ async function Consultations({ db, off, board }) {
 async function Files({ db, off, kind, params }) {
   const board = kind ? "lecture" : "files";
   if (isBoardComposing(params)) return <BoardPostManager db={db} board={board} query={params} />;
+  if (kind) return <>
+    <LectureManagement db={db} query={params} />
+    {!params.video && params.addVideo !== "1" && <BoardPostManager db={db} board="lecture" query={params} />}
+  </>;
   const list = await db
     .prepare(
       "SELECT id,name,access,hidden,created_at FROM files WHERE (?='' OR kind=?) ORDER BY created_at DESC LIMIT ? OFFSET ?",

@@ -1,0 +1,14 @@
+.lectureAdminFields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.lectureAdminFields progress, .lectureAdminFields + div progress { width: 100%; accent-color: var(--brand-deep); }
+.lectureAdminItem { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lectureAdminThumb {
+  display: block; width: min(100%, 240px); aspect-ratio: 16 / 9;
+  object-fit: cover; border-radius: 8px; background: var(--surface);
+}
+.lectureAdminRows .lectureAdminThumb { flex: none; width: 90px; }
+.lectureAdminConfirm {
+  width: min(460px, calc(100vw - 32px)); padding: 24px;
+  border: 1px solid var(--line); border-radius: 14px; color: var(--brand-deep);
+}
+.lectureAdminConfirm::backdrop { background: #12294799; }
+.lectureAdminError { color: #a72335 !important; }

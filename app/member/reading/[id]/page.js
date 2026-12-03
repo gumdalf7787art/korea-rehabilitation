@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import {
   currentMember,
@@ -11,6 +11,7 @@ import { saveFile } from "../../actions";
 import { editPublicFile } from "../../../admin/public-file-actions";
 import { BoardPostFooter } from "../../../board-admin-tools";
 import Player from "./player";
+import { managementUrl } from "../../../admin/management-url";
 export default async function Reading({ params, searchParams }) {
   const { id } = await params,
     m = await currentMember(),
@@ -26,6 +27,7 @@ export default async function Reading({ params, searchParams }) {
   if (!f || !canOpenFile(f, m)) notFound();
   const path = "/member/reading/" + id;
   if (staff && query.edit === "1") {
+    if (f.conferenceReplay) redirect(managementUrl("files", { kind: "lecture", video: id }));
     return <Frame title="자료 수정">
       <Note code={query.note} />
       <form className="box stack" action={editPublicFile.bind(null, id)}>

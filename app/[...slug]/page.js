@@ -2,6 +2,7 @@ import { findLegacyPost, listLegacyBoard } from "../../lib/legacy-board-store";
 import { applyImportedBoardEdit, importedBoardEdits } from "../../lib/imported-board-edits";
 import BoardList, { BoardAnswerStatus, BoardPrivateBadge } from "../board-list";
 import LectureCards from "../lecture-cards";
+import { lectureConference } from "../../lib/lecture-video";
 import { CommunityReply, LegalPostAccess } from "../member/consult/legal-reply";
 import { BoardPostFooter, BoardPublicNote, BoardWriteButton, isPublicBoardEditing, PublicBoardEditor } from "../board-admin-tools";
 import { currentMember } from "../../lib/portal";
@@ -389,19 +390,14 @@ async function Listing({ model, q, page, searchType, staffBoard, member, lecture
   );
 }
 
-function lectureConference(title) {
-  const match = /^\[([^\]\r\n]+)\](?:\s*_\s*([A-Z])\s*룸\s*_)?/i.exec(title);
-  if (!match?.[1].includes("학술대회")) return {};
-  const conference = match[1].replace(/\s+/g, " ").replace(/\s*학술대회/, " 학술대회").trim();
-  if (conference.length > 100) return {};
-  return { conference, room: match[2]?.toUpperCase() };
-}
-
 async function LectureListing({ path, q, page, searchType, member, filters }) {
   const staff = member?.role === "staff";
   const loadRows = async (keyword) => {
     const [files, posts] = await Promise.all([listLectureFiles(keyword, member), listResourceBoardPosts("lecture", keyword, staff)]);
-    return [...files, ...posts].sort(byDate).map((row) => ({ ...row, ...lectureConference(row.title) }));
+    return [...files, ...posts].sort(byDate).map((row) => {
+      const { conference, room } = lectureConference(row.title);
+      return { ...row, conference, room };
+    });
   };
   const results = loadRows(q);
   const [matching, catalog] = await Promise.all([results, q ? loadRows("") : results]);
