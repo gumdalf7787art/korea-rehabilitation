@@ -8,25 +8,25 @@ const result = (error) => ({ error });
 const allowedExtensions = /\.(pdf|docx?|xlsx?|pptx?|hwp[x]?|txt|csv|jpe?g|png|webp)$/i;
 const details = (documentId) => approvalPath + "&document=" + documentId;
 
-async function resolveAssignment(db, username, label) {
-  if (!/^[a-z][a-z0-9_]{3,23}$/i.test(username) || !label || label.length > 50) return null;
-  const member = await db.prepare("SELECT id FROM members WHERE username=? COLLATE NOCASE AND withdrawn_at IS NULL")
-    .bind(username).first();
+async function resolveAssignment(db, memberId, label) {
+  if (!memberId || memberId.length > 100 || !label || label.length > 50) return null;
+  const member = await db.prepare("SELECT id FROM members WHERE id=? AND withdrawn_at IS NULL")
+    .bind(memberId).first();
   return member && { memberId: member.id, label };
 }
 
 export async function saveApprovalLine(_state, form) {
   const member = await currentMember();
   const { DB } = await portalEnv();
-  if (!(await approvalAccess(DB, member)).superadmin) return result("최고관리자만 결재선을 설정할 수 있습니다.");
-  const names = form.getAll("approverUsername").map(String);
+  if (!(await approvalAccess(DB, member)).superadmin) return result("최고관리자만 결재 라인을 설정할 수 있습니다.");
+  const memberIds = form.getAll("approverId").map(String);
   const labels = form.getAll("approverLabel").map(String);
-  if (!names.length || names.length > 12 || names.length !== labels.length) return result("결재자를 1명 이상 지정해 주세요.");
+  if (!memberIds.length || memberIds.length > 12 || memberIds.length !== labels.length) return result("결재자를 1명 이상 지정해 주세요.");
   const [submitter, ...approvers] = await Promise.all([
-    resolveAssignment(DB, fields(form, "submitterUsername"), fields(form, "submitterLabel")),
-    ...names.map((username, index) => resolveAssignment(DB, username.trim(), labels[index].trim())),
+    resolveAssignment(DB, fields(form, "submitterId"), fields(form, "submitterLabel")),
+    ...memberIds.map((memberId, index) => resolveAssignment(DB, memberId.trim(), labels[index].trim())),
   ]);
-  if (!submitter || approvers.some((item) => !item)) return result("등록된 회원 아이디와 직책을 확인해 주세요.");
+  if (!submitter || approvers.some((item) => !item)) return result("상신 담당자와 결재자를 회원 검색 결과에서 선택하고 직책을 입력해 주세요.");
   if (new Set([submitter.memberId, ...approvers.map((item) => item.memberId)]).size !== approvers.length + 1) {
     return result("상신 담당자와 각 결재자는 서로 다른 회원으로 지정해 주세요.");
   }
@@ -59,12 +59,12 @@ export async function submitApproval(_state, form) {
     || files.some((file) => file.name.length > 180 || !allowedExtensions.test(file.name) || /[\u0000-\u001f\u007f]/.test(file.name))) {
     return result("첨부는 문서 또는 이미지 최대 5개, 합계 8MB까지 가능합니다.");
   }
-  if (!settings.approvers.length) return result("결재선을 먼저 설정해 주세요.");
+  if (!settings.approvers.length) return result("결재 라인을 먼저 설정해 주세요.");
   const reviewers = await Promise.all(settings.approvers.map(async (role) => ({
     ...role,
     member: await DB.prepare("SELECT name FROM members WHERE id=? AND withdrawn_at IS NULL").bind(role.memberId).first(),
   })));
-  if (reviewers.some(({ member: reviewer }) => !reviewer)) return result("현재 승인할 수 없는 결재자가 있습니다. 결재선 설정을 확인해 주세요.");
+  if (reviewers.some(({ member: reviewer }) => !reviewer)) return result("현재 승인할 수 없는 결재자가 있습니다. 결재 라인 설정을 확인해 주세요.");
   const uploads = [];
   try {
     for (const file of files) {
@@ -95,7 +95,7 @@ export async function submitApproval(_state, form) {
       }
     }
     if (existing?.author_id === member.id) redirect(details(documentId));
-    return result("상신하지 못했습니다. 결재선과 첨부 파일을 확인한 뒤 다시 시도해 주세요.");
+    return result("상신하지 못했습니다. 결재 라인과 첨부 파일을 확인한 뒤 다시 시도해 주세요.");
   }
   redirect(details(documentId) + "&approvalNote=submitted");
 }
@@ -111,9 +111,8 @@ export async function decideApproval(documentId, _state, form) {
   const { DB } = await portalEnv();
   const change = await DB.prepare(`UPDATE approval_steps SET status=?3,note=?4,decided_at=?5
     WHERE document_id=?1 AND member_id=?2 AND status='pending'
-      AND EXISTS(SELECT 1 FROM approval_documents WHERE id=?1 AND status='pending')
-      AND position=(SELECT MIN(position) FROM approval_steps WHERE document_id=?1 AND status='pending')`)
+      AND EXISTS(SELECT 1 FROM approval_documents WHERE id=?1 AND status='pending')`)
     .bind(documentId, member.id, operation, note, timestamp()).run();
-  if (!change.meta.changes) return result("아직 결재 순서가 아니거나 이미 처리한 문서입니다.");
+  if (!change.meta.changes) return result("이미 처리했거나 현재 결재할 수 없는 문서입니다.");
   redirect(details(documentId) + "&approvalNote=decided");
 }

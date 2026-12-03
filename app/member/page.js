@@ -10,7 +10,7 @@ const managementSections = {
   members: "회원·연회비 관리",
   clinics: "병의원 명부 관리",
 };
-import { ArrowRight, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut, Pencil, Settings, UserRound, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut, Pencil, Search, Settings, UserRound, Wallet } from "lucide-react";
 import { dateKR, koreaYear, money, portalEnv, requireMember } from "../../lib/portal";
 import { memberProfessionLabel, signupProfileNotice } from "../../lib/member-consent";
 import { canIssueEventReceipt } from "../../lib/event-payment";
@@ -20,7 +20,7 @@ import { DuesReceipt, EventReceipt, receiptDay } from "./receipt/payment-receipt
 import MemberRecordDialog from "./receipt/member-record-dialog";
 import WithdrawDialog from "./withdraw-dialog";
 import InternalApprovals from "./internal-approvals";
-import { approvalAccess, approvalPath } from "../../lib/internal-approvals";
+import { approvalAccess, approvalPath, approvalSearchPath } from "../../lib/internal-approvals";
 import "./dashboard.css";
 
 export const metadata = { title: "마이페이지" };
@@ -42,7 +42,7 @@ function MemberNavLink({ href, title, icon: Icon, current }) {
   );
 }
 
-function MemberSidebar({ member, view, tab, approvals }) {
+function MemberSidebar({ member, view, tab, approvals, approvalTab }) {
   const profession = memberProfessionLabel(member);
   return (
     <aside className="memberSidebar" aria-label="회원 정보와 메뉴">
@@ -82,7 +82,8 @@ function MemberSidebar({ member, view, tab, approvals }) {
           )}
           {approvals && <div className="memberNavSecondary">
             <h2 className="memberManagementLabel">내부 결재</h2>
-            <MemberNavLink {...views.approvals} title="결재 문서" current={view === "approvals"} />
+            <MemberNavLink {...views.approvals} title="문서 결재" current={view === "approvals" && approvalTab !== "search"} />
+            <MemberNavLink href={approvalSearchPath} title="문서 검색" icon={Search} current={view === "approvals" && approvalTab === "search"} />
           </div>}
         </div>
       </nav>
@@ -312,7 +313,7 @@ export default async function MyPage({ searchParams }) {
   return (
     <main className="portal memberWorkspace">
       <div className="memberWorkspaceGrid">
-        <MemberSidebar member={member} view={view} tab={tab} approvals={approvals.visible} />
+        <MemberSidebar member={member} view={view} tab={tab} approvals={approvals.visible} approvalTab={query.approvalTab} />
         <div className="memberWorkspaceContent">
           <header className="memberWorkspaceHeading">
             <h1>{view === "manage" ? (["files", "consult"].includes(tab) ? primaryManagement.boards : managementSections[tab]) : views[view].title}</h1>
