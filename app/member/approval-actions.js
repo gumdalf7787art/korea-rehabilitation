@@ -2,12 +2,13 @@
 
 import { redirect } from "next/navigation";
 import { currentMember, fields, id, portalEnv, timestamp } from "../../lib/portal";
-import { approvalAccess, approvalIdPattern, approvalLimit, approvalPath, approvalSettings, approvalSettingsPath, approvalTeamMembers } from "../../lib/internal-approvals";
+import { approvalAccess, approvalIdPattern, approvalLimit, approvalPath, approvalSettings, approvalSettingsPath, approvalTeamMembers, canManageApproval } from "../../lib/internal-approvals";
 
 const result = (error) => ({ error });
 const allowedExtensions = /\.(pdf|docx?|xlsx?|pptx?|hwp[x]?|txt|csv|jpe?g|png|webp)$/i;
 const details = (documentId) => approvalPath + "&document=" + documentId;
 const submittedDetails = (documentId) => details(documentId) + "&approvalNote=submitted";
+const listDestination = (href) => typeof href === "string" && (href === approvalPath || href.startsWith(approvalPath + "&")) ? href : approvalPath;
 
 export async function saveApprovalTeam(_state, form) {
   const member = await currentMember();
@@ -96,10 +97,43 @@ export async function decideApproval(documentId, _state, form) {
   const { DB } = await portalEnv();
   const change = await DB.prepare(`UPDATE approval_steps SET status=?3,note=?4,decided_at=?5
     WHERE document_id=?1 AND member_id=?2 AND status='pending'
-      AND EXISTS(SELECT 1 FROM approval_documents WHERE id=?1 AND status='pending' AND author_id<>?2)
+      AND EXISTS(SELECT 1 FROM approval_documents WHERE id=?1 AND status='pending' AND author_id<>?2 AND deleted_at IS NULL)
       AND EXISTS(SELECT 1 FROM approval_team_settings s,json_each(s.members_json) a WHERE s.id=1
         AND json_extract(a.value,'$.memberId')=?2 AND json_extract(a.value,'$.reviewer')=1)`)
     .bind(documentId, member.id, operation, note, timestamp()).run();
   if (!change.meta.changes) return result("이미 처리했거나 현재 결재할 수 없는 문서입니다.");
   redirect(details(documentId) + "&approvalNote=decided");
+}
+
+async function manageableDocument(documentId) {
+  const member = await currentMember();
+  if (!member || !approvalIdPattern.test(documentId)) return null;
+  const { DB } = await portalEnv();
+  const access = await approvalAccess(DB, member);
+  if (!access.visible) return null;
+  const doc = await DB.prepare("SELECT author_id,title,body FROM approval_documents WHERE id=? AND deleted_at IS NULL").bind(documentId).first();
+  return doc && canManageApproval(access, member, doc) ? { DB, doc } : null;
+}
+
+export async function editApproval(documentId, backHref, originalTitle, originalBody, _state, form) {
+  const target = await manageableDocument(documentId);
+  if (!target) return result("이 문서를 수정할 수 없습니다.");
+  const title = fields(form, "title"), body = fields(form, "body");
+  if (!title || !body || title.length > Math.max(180, target.doc.title.length) || body.length > Math.max(12000, target.doc.body.length)) {
+    return result("문서 제목과 내용을 확인해 주세요.");
+  }
+  const changed = await target.DB.prepare(`UPDATE approval_documents SET title=?,body=?
+    WHERE id=? AND deleted_at IS NULL AND title=? AND body=?`)
+    .bind(title, body, documentId, originalTitle, originalBody).run();
+  if (!changed.meta.changes) return result("문서가 변경됐습니다. 화면을 새로 열어 다시 시도해 주세요.");
+  redirect(listDestination(backHref) + "&document=" + documentId + "&approvalNote=edited");
+}
+
+export async function deleteApproval(documentId, backHref) {
+  const target = await manageableDocument(documentId);
+  if (!target) return result("이 문서를 삭제할 수 없습니다.");
+  const changed = await target.DB.prepare("UPDATE approval_documents SET deleted_at=? WHERE id=? AND deleted_at IS NULL")
+    .bind(timestamp(), documentId).run();
+  if (!changed.meta.changes) return result("문서를 찾을 수 없습니다.");
+  redirect(listDestination(backHref) + "&approvalNote=deleted");
 }

@@ -31,6 +31,13 @@
 .approvalBadge[data-status="pending"] { background: #fcf0d9; color: #79551b; }
 .approvalBadge[data-status="rejected"], .portal .approvalReject { background: #fdebec; color: #a32432; }
 .approvalError { color: #a32432; }
+.approvalResultCount { margin: 18px 0 10px; }
+.approvalPagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 20px; }
+.approvalPagination a { display: grid; place-items: center; min-width: 34px; min-height: 34px; padding: 0 7px; border-radius: 4px; }
+.approvalPagination a:is(:hover, :focus-visible) { background: var(--brand-tint); }
+.approvalPagination a[aria-current="page"] { background: var(--brand-deep); color: white; font-weight: 700; }
+.approvalDocumentActions { align-items: start; }
+.approvalDocumentActions form p { margin: 0; }
 .approvalSubmissionFeedback p, .approvalCompletion p { margin: 0; }
 .approvalCompletion p { margin-top: 8px; }
 .approvalBody, .approvalStepNote { white-space: pre-wrap; overflow-wrap: anywhere; }

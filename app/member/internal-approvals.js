@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { FilePlus2, Settings2 } from "lucide-react";
 import { dateKR, id } from "../../lib/portal";
-import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalSettingsPath, approvalStates, approvalTeamMembers } from "../../lib/internal-approvals";
-import { ApprovalCompletionNotice, ApprovalDecisionForm, ApprovalSubmissionForm, ApprovalTeamForm } from "./approval-forms";
+import { approvalIdPattern, approvalPath, approvalSearchPath, approvalSettings, approvalSettingsPath, approvalStates, approvalTeamMembers, canManageApproval } from "../../lib/internal-approvals";
+import { ApprovalCompletionNotice, ApprovalDecisionForm, ApprovalDeleteForm, ApprovalEditForm, ApprovalSubmissionForm, ApprovalTeamForm } from "./approval-forms";
 import { Empty, Field } from "./ui";
 import "./internal-approvals.css";
 
 const notices = {
   "team-saved": "총무팀 권한을 저장했습니다.",
   decided: "결재 결과를 저장했습니다.",
+  edited: "문서를 수정했습니다.",
+  deleted: "문서를 삭제했습니다.",
 };
 const pageSize = 20;
 const newPath = approvalPath + "&approvalTab=new";
@@ -23,20 +25,27 @@ async function ApprovalList({ db, query, member, access, searching }) {
   const q = searching && typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const from = searching ? validDate(query.from) : "", to = searching ? validDate(query.to) : "";
   const invalidPeriod = Boolean(from && to && from > to);
-  const page = Math.max(1, Math.min(10000, Number.parseInt(query.p, 10) || 1));
   const filterDate = status === "approved" || status === "rejected" ? "decided_at" : "submitted_at";
-  const { results } = invalidPeriod ? { results: [] } : await db.prepare(`WITH summaries AS (
+  const displayStatus = `CASE WHEN d.status='pending' AND NOT EXISTS (
+    SELECT 1 FROM approval_steps WHERE document_id=d.id) THEN 'shared' ELSE d.status END`;
+  const filters = `d.deleted_at IS NULL AND (?1='' OR (${displayStatus})=?1) AND instr(lower(d.title),lower(?2))>0
+    AND (?3='' OR date(d.${filterDate},'+9 hours')>=?3) AND (?4='' OR date(d.${filterDate},'+9 hours')<=?4)`;
+  const parameters = [status, q, from, to];
+  const total = invalidPeriod ? 0 : (await db.prepare(`SELECT COUNT(*) AS total FROM approval_documents d WHERE ${filters}`)
+    .bind(...parameters).first()).total;
+  const pageCount = Math.ceil(total / pageSize);
+  const page = Math.max(1, Math.min(pageCount, Number.parseInt(query.p, 10) || 1));
+  const groupStart = Math.floor((page - 1) / 10) * 10 + 1;
+  const groupEnd = Math.min(groupStart + 9, pageCount);
+  const { results } = !total ? { results: [] } : await db.prepare(`
     SELECT d.id,d.title,substr(d.body,1,160) AS preview,d.author_label,d.author_name,d.status,d.submitted_at,d.decided_at,
+      (${displayStatus}) AS display_status,
       (SELECT COUNT(*) FROM approval_steps WHERE document_id=d.id AND status='approved') AS approvals,
       (SELECT COUNT(*) FROM approval_steps WHERE document_id=d.id) AS steps,
-      EXISTS(SELECT 1 FROM approval_steps WHERE document_id=d.id AND member_id=?2 AND status='pending') AS awaiting_me
-    FROM approval_documents d WHERE instr(lower(d.title),lower(?3))>0
-    AND (?4='' OR date(${filterDate},'+9 hours')>=?4) AND (?5='' OR date(${filterDate},'+9 hours')<=?5)
-  ), documents AS (
-    SELECT summaries.*,CASE WHEN status='pending' AND steps=0 THEN 'shared' ELSE status END AS display_status FROM summaries
-  ) SELECT * FROM documents WHERE (?1='' OR display_status=?1)
-    ORDER BY ${filterDate} DESC,id DESC LIMIT ?6 OFFSET ?7`)
-    .bind(status, member.id, q, from, to, pageSize + 1, (page - 1) * pageSize).all();
+      EXISTS(SELECT 1 FROM approval_steps WHERE document_id=d.id AND member_id=?5 AND status='pending') AS awaiting_me
+    FROM approval_documents d WHERE ${filters}
+    ORDER BY d.${filterDate} DESC,d.id DESC LIMIT ?6 OFFSET ?7`)
+    .bind(...parameters, member.id, pageSize, (page - 1) * pageSize).all();
   const source = searching ? approvalSearchPath : approvalPath;
   const href = (p) => source + "&" + new URLSearchParams(searching ? { status, q, from, to, p } : { p });
   return <section className="box stack">
@@ -56,12 +65,13 @@ async function ApprovalList({ db, query, member, access, searching }) {
       <Field title="종료일" type="date" name="to" defaultValue={to} />
       <div className="actions"><button>검색</button>{(q || status || from || to) && <Link href={approvalSearchPath}>초기화</Link>}</div>
     </form>
-    <p className="muted">기간은 한국 시간 기준입니다. 완료·반려 목록은 처리일, 전체·진행 중 목록은 상신일로 검색합니다.</p></>}
+    <p className="muted">기간은 한국 시간 기준입니다. 완료·반려 목록은 처리일, 전체·진행 중 목록은 상신일로 검색합니다.</p>
+    {!invalidPeriod && <p className="approvalResultCount">검색 결과 <strong>{total.toLocaleString("ko-KR")}건</strong></p>}</>}
     {invalidPeriod ? <p className="approvalError" role="alert">종료일은 시작일과 같거나 이후여야 합니다.</p>
       : !results.length ? <Empty>{searching ? "검색 조건에 맞는 문서가 없습니다." : "등록된 문서가 없습니다."}</Empty>
       : <div className="approvalTableScroll"><table className="approvalDocuments">
         <thead><tr><th scope="col">제목</th><th scope="col">상신자</th><th scope="col">결재 상태</th><th scope="col">상신일</th></tr></thead>
-        <tbody>{results.slice(0, pageSize).map((doc) => <tr key={doc.id}>
+        <tbody>{results.map((doc) => <tr key={doc.id}>
           <td><Link className="approvalDocumentTitle" href={href(page) + "&document=" + doc.id}>{doc.title}</Link>
             <p className="muted approvalPreview">{doc.preview}</p></td>
           <td>{doc.author_name}<span className="muted approvalTableSub">{doc.author_label}</span></td>
@@ -71,16 +81,24 @@ async function ApprovalList({ db, query, member, access, searching }) {
           <td>{dateKR(doc.submitted_at)}{doc.decided_at && <span className="muted approvalTableSub">처리 {dateKR(doc.decided_at)}</span>}</td>
         </tr>)}</tbody>
       </table></div>}
-    {(page > 1 || results.length > pageSize) && <nav className="actions" aria-label="결재 문서 페이지">
-      {page > 1 && <Link href={href(page - 1)}>이전</Link>}<span>{page}페이지</span>
-      {results.length > pageSize && <Link href={href(page + 1)}>다음</Link>}
+    {pageCount > 0 && <nav className="approvalPagination" aria-label="결재 문서 페이지">
+      {groupStart > 1 && <Link href={href(groupStart - 1)} aria-label="이전 10페이지">이전</Link>}
+      {Array.from({ length: groupEnd - groupStart + 1 }, (_, i) => groupStart + i).map((number) =>
+        <Link key={number} href={href(number)} aria-label={`${number}페이지`} aria-current={number === page ? "page" : undefined}>{number}</Link>)}
+      {groupEnd < pageCount && <Link href={href(groupEnd + 1)} aria-label="다음 10페이지">다음</Link>}
     </nav>}
   </section>;
 }
 
-async function ApprovalDetail({ db, member, access, documentId, backHref, submitted }) {
-  const doc = approvalIdPattern.test(documentId) ? await db.prepare("SELECT * FROM approval_documents WHERE id=?").bind(documentId).first() : null;
+async function ApprovalDetail({ db, member, access, documentId, backHref, submitted, editing }) {
+  const doc = approvalIdPattern.test(documentId) ? await db.prepare("SELECT * FROM approval_documents WHERE id=? AND deleted_at IS NULL").bind(documentId).first() : null;
   if (!doc) return <section className="box"><Empty>결재 문서를 찾을 수 없습니다.</Empty><Link href={backHref}>목록으로</Link></section>;
+  const manageable = canManageApproval(access, member, doc);
+  const detailHref = backHref + "&document=" + doc.id;
+  if (editing && manageable) return <section className="box stack">
+    <h2>문서 수정</h2>
+    <ApprovalEditForm document={{ id: doc.id, title: doc.title, body: doc.body }} backHref={backHref} cancelHref={detailHref} />
+  </section>;
   const [{ results: steps }, { results: files }] = await Promise.all([
     db.prepare("SELECT * FROM approval_steps WHERE document_id=? ORDER BY position").bind(doc.id).all(),
     db.prepare("SELECT id,name,size FROM approval_attachments WHERE document_id=? ORDER BY name,id").bind(doc.id).all(),
@@ -119,7 +137,11 @@ async function ApprovalDetail({ db, member, access, documentId, backHref, submit
         </li>)}</ul>
       </div>}
     </section>
-    <Link className="action secondary" href={backHref}>목록으로</Link>
+    <div className="actions approvalDocumentActions">
+      <Link className="action secondary" href={backHref}>목록으로</Link>
+      {manageable && <><Link className="action secondary" href={detailHref + "&edit=1"}>수정</Link>
+        <ApprovalDeleteForm documentId={doc.id} backHref={backHref} /></>}
+    </div>
   </>;
 }
 
@@ -160,7 +182,7 @@ export default function InternalApprovals({ db, member, access, query }) {
         <ApprovalSubmissionForm documentId={id()} />
       </section>
       : documentId ? <ApprovalDetail db={db} member={member} access={access} documentId={documentId} backHref={backHref}
-        submitted={query.approvalNote === "submitted"} />
+        submitted={query.approvalNote === "submitted"} editing={query.edit === "1"} />
       : <ApprovalList db={db} member={member} access={access} query={query} searching={searching} />}
   </div>;
 }
