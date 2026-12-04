@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChartLine, ChevronRight, Download, Users, Wallet } from "lucide-react";
 import { getMemberCounts, getMemberDuesTrend, getMemberRoster, memberReportYear, memberRosterColumns, memberRosterPageSize } from "../../lib/member-management";
 import { dateKR, koreaYear, money, timestamp } from "../../lib/portal";
+import { barobillSyncStatus } from "../../lib/barobill-sync";
 import { Empty, Field } from "../member/ui";
 import { confirmMemberDues } from "./actions";
 import { managementUrl } from "./management-url";
@@ -103,7 +104,7 @@ export default async function MemberManagement({ db, params, off }) {
         <ChevronRight size={18} aria-hidden="true" />
       </Link>
     </nav>
-    {!list && <BarobillCheck />}
+    {!list && <BarobillCheck initialSync={await barobillSyncStatus(db)} />}
     {!trend && <section className="box memberAdminControls" aria-label="회원 검색 및 연회비 조회">
       <form action="/member" className="memberAdminControl">
         <ManagementFields list="paid" />

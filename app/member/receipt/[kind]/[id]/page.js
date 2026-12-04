@@ -17,7 +17,7 @@ export default async function Receipt({ params }) {
   if (kind !== "attend") {
     const dues = kind === "dues";
     const payment = dues
-      ? await DB.prepare("SELECT id,amount,year,paid_at,confirmed_at,is_test FROM dues WHERE id=? AND member_id=?").bind(id, user.id).first()
+      ? await DB.prepare("SELECT id,amount,year,paid_at,confirmed_at,is_test FROM member_dues_records WHERE id=? AND member_id=?").bind(id, user.id).first()
       : await getEventPayment(DB, id, user.id);
     if (!payment?.paid_at) notFound();
     const Document = dues ? DuesReceipt : EventReceipt;

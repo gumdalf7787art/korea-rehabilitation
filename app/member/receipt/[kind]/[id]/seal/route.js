@@ -13,7 +13,7 @@ export async function GET(_request, { params }) {
 
   const { DB, FILES } = await portalEnv();
   const payment = kind === "dues"
-    ? await DB.prepare("SELECT is_test FROM dues WHERE id=? AND member_id=? AND paid_at IS NOT NULL").bind(id, member.id).first()
+    ? await DB.prepare("SELECT is_test FROM member_dues_records WHERE id=? AND member_id=? AND paid_at IS NOT NULL").bind(id, member.id).first()
     : await getEventPayment(DB, id, member.id);
   if (!payment) return new Response(null, { status: 404, headers });
 

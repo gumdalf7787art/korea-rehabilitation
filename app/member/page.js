@@ -284,11 +284,11 @@ export default async function MyPage({ searchParams }) {
   const registrationQuery = DB.prepare(`SELECT r.id,r.event_id,r.status,r.fee,r.paid_at,r.created_at,r.applicant_details,r.registration_category,e.title,e.starts_at,e.is_test
     FROM registrations r JOIN events e ON e.id=r.event_id WHERE r.member_id=? ORDER BY e.starts_at DESC`).bind(memberId);
   const duesQuery = DB.prepare(`
-    SELECT id,year,amount,paid_at,confirmed_at,is_test FROM dues WHERE member_id=?1
+    SELECT id,year,amount,paid_at,confirmed_at,is_test FROM member_dues_records WHERE member_id=?1
     UNION ALL
     SELECT NULL,u.year,NULL,NULL,NULL,0 FROM unpaid_dues u
     WHERE u.member_id=?1 AND NOT EXISTS (
-      SELECT 1 FROM dues d WHERE d.member_id=u.member_id AND d.year=u.year
+      SELECT 1 FROM member_dues_records d WHERE d.member_id=u.member_id AND d.year=u.year
     )
     ORDER BY year DESC
   `).bind(memberId);

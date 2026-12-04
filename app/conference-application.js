@@ -14,6 +14,7 @@ function PaymentInstructions() {
     <div className="conferencePayment">
       <h3>납부 방법</h3>
       <p>유료 등록은 아래 계좌로 이체해 주세요.</p>
+      <p>등록비는 받는 통장에 표시되는 이름을 ‘홍길동학술대회’처럼 신청자 이름 뒤에 ‘학술대회’를 붙여 이체해 주세요. 연회비는 별도로 이체해 주세요.</p>
       <p><strong>KB국민은행 209701-04-525239</strong><br />예금주 대한재활의학과의사회</p>
       <p>문의 <a href="tel:15994897">1599-4897</a> / <a href="mailto:kmreha@naver.com">kmreha@naver.com</a></p>
     </div>
