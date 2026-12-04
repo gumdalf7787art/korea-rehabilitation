@@ -6,6 +6,7 @@ import { Empty, Field } from "../member/ui";
 import { confirmMemberDues } from "./actions";
 import { managementUrl } from "./management-url";
 import MemberDuesTrend from "./member-dues-trend";
+import BarobillCheck from "./barobill-check";
 import "./member-management.css";
 
 const url = (params) => managementUrl("members", params);
@@ -102,6 +103,7 @@ export default async function MemberManagement({ db, params, off }) {
         <ChevronRight size={18} aria-hidden="true" />
       </Link>
     </nav>
+    {!list && <BarobillCheck />}
     {!trend && <section className="box memberAdminControls" aria-label="회원 검색 및 연회비 조회">
       <form action="/member" className="memberAdminControl">
         <ManagementFields list="paid" />
